@@ -25,7 +25,7 @@ export interface Tile {
 }
 export interface Build { p: number; tile: number; c: number; lv: 1 | 2 | 3; brace?: number; beacon?: number }
 export interface Road { p: number; tile: number; e: number; boat: boolean }
-export interface Harbour { tile: number; e: number; res: number } // res -1 = any resource at 3:1
+export interface Harbour { tile: number; e: number; res: number; inland?: boolean } // res -1 = any resource at 3:1; inland = a caravan stop, not a port
 export interface Creature { k: string; tile: number; helper: boolean; sleep: number; paid: { p: number; n: number }[] }
 export interface Card { id: number; k: string; turn: number }
 export interface Player {

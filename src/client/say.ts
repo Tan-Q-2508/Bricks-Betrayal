@@ -13,7 +13,7 @@ const HOW: Record<string, string> = { peak: 'a mountain rose', plain: 'fields tu
 
 export function say(e: GEvent, g: View, me: number): Say | null {
   const N = (p: number) => (p === me ? 'You' : (g.players[p]?.name ?? 'Someone')), n = (p: number) => (p === me ? 'you' : (g.players[p]?.name ?? 'someone')), of = (p: number) => (p === me ? 'your' : `${g.players[p]?.name}'s`), Of = (p: number) => (p === me ? 'Your' : `${g.players[p]?.name}'s`);
-  const got = e.got as any, mine = got && !Array.isArray(got) ? (got[me] as Hand | undefined) : undefined, hit = (e.hit as number[] | undefined)?.includes(me), back = e.back?.[me], backs = back ? `You get ${s(back, 'trail')} back to build again.` : '';
+  const got = e.got as any, mine = got && !Array.isArray(got) ? (got[me] as Hand | undefined) : undefined, hit = (e.hit as number[] | undefined)?.includes(me), back = e.back?.[me], backs = [back ? `You get ${s(back, 'trail')} back to build again for free.` : '', e.ports ? `${e.ports > 1 ? `${e.ports} harbours` : 'A harbour'} moved to the new shore.` : ''].filter(Boolean).join(' ');
   const others = (o: Record<number, any>) => names(Object.keys(o).map(Number).filter((p) => p !== me).map((p) => N(p)));
   const land = (l: any[] | undefined) => { const c: Record<string, number> = {}; for (const x of l ?? []) if (HOW[x.how]) c[x.how] = (c[x.how] ?? 0) + 1; const w = Object.keys(c).map((k) => HOW[k]); return w.length ? names(w).replace(/^./, (x) => x.toUpperCase()) + '.' : ''; };
   switch (e.k) {

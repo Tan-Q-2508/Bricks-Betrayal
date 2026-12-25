@@ -42,13 +42,13 @@ export async function reshape(b: Board, land: Change[], next: () => void, say?: 
 }
 /** One land rams the other: a shove, a jolt, and back. */
 export async function shove(b: Board, ids: number[], dir: number, seam: number[]) {
-  const os = ids.map((i) => b.tiles.get(i)!).filter(Boolean), d = V3(Math.sqrt(3) * 2 * (NB[dir][0] + NB[dir][1] / 2), 0, 3 * NB[dir][1]).normalize(), sm = seam.map((i) => b.tiles.get(i)!).filter(Boolean); b.shake = 0.12;
+  const os = ids.map((i) => b.tiles.get(i)!).filter(Boolean), d = V3(Math.sqrt(3) * 2 * (NB[dir][0] + NB[dir][1] / 2), 0, 3 * NB[dir][1]).normalize(), sm = seam.map((i) => b.tiles.get(i)!).filter(Boolean); b.ride(ids); b.shake = 0.12;
   b.stream(1900, 0.014, () => { const o = sm[Math.floor(Math.random() * sm.length)]; if (o) b.puff(o.g.position.clone().setY(o.y), { n: 3, col: ['#b8a68c', '#8a7a68', '#ffb067'], spread: 1.5, up: 3, out: 1.6, s: 0.15 }); });
-  await b.tw(900, (t) => os.forEach((o, i) => { o.g.position.y = Math.sin(t * 50 + i) * 0.03; o.g.position.x += 0; })); const p0 = os.map((o) => o.g.position.clone().setY(0)); b.shake = 0.42; await b.tw(420, (t) => os.forEach((o, i) => o.g.position.copy(p0[i]).addScaledVector(d, 0.42 * out(t)))); await b.tw(620, (t) => { b.shake = 0.42 * (1 - t); os.forEach((o, i) => o.g.position.copy(p0[i]).addScaledVector(d, 0.42 * (1 - ease(t)))); }); b.shake = 0;
+  await b.tw(900, (t) => os.forEach((o, i) => { o.g.position.y = Math.sin(t * 50 + i) * 0.03; })); const p0 = os.map((o) => o.g.position.clone().setY(0)); b.shake = 0.42; await b.tw(420, (t) => os.forEach((o, i) => o.g.position.copy(p0[i]).addScaledVector(d, 0.42 * out(t)))); await b.tw(620, (t) => { b.shake = 0.42 * (1 - t); os.forEach((o, i) => o.g.position.copy(p0[i]).addScaledVector(d, 0.42 * (1 - ease(t)))); }); b.shake = 0;
 }
 /** A piece of land swings round like a wheel, a sixth of a turn at a time. */
 export async function turnLand(b: Board, ids: number[], at: [number, number], n: number, ms = 3000) {
-  const os = ids.map((i) => b.tiles.get(i)!).filter(Boolean), W = Math.sqrt(3) * 2, c = V3(W * (at[0] + at[1] / 2), 0, 3 * at[1]), k = n > 3 ? n - 6 : n, full = -(k * Math.PI) / 3, p0 = os.map((o) => o.g.position.clone().sub(c)), up = V3(0, 1, 0); b.shake = 0.12; let f = 0; const set = new Set(ids);
+  const os = ids.map((i) => b.tiles.get(i)!).filter(Boolean), W = Math.sqrt(3) * 2, c = V3(W * (at[0] + at[1] / 2), 0, 3 * at[1]), k = n > 3 ? n - 6 : n, full = -(k * Math.PI) / 3, p0 = os.map((o) => o.g.position.clone().sub(c)), up = V3(0, 1, 0); b.ride(ids); b.shake = 0.12; let f = 0; const set = new Set(ids);
   b.stream(ms, 0.02, () => { const o = os[Math.floor(Math.random() * os.length)]; if (o) b.puff(o.g.position.clone().setY(0.2), { n: 3, col: ['#ffffff', b.look.sea[2], '#b8a08a'], spread: 1.9, up: 1.7, out: 1.6, s: 0.13 }); });
   await b.tw(ms, (t) => { const s = ease(t), a = full * s; os.forEach((o, i) => { o.g.position.copy(p0[i]).applyAxisAngle(up, a).add(c); o.g.position.y = 0.5 * Math.sin(t * Math.PI) + Math.sin(t * 40 + i) * 0.02; o.g.rotation.y = a; }); if (++f % 4 === 0) b.bakeSea({ ids: set, d: c }); }); b.shake = 0; os.forEach((o) => { o.sig = ''; b.puff(o.g.position.clone().setY(0.2), { n: 5, col: ['#ffffff', b.look.sand], spread: 1.8, up: 1.5, s: 0.1 }); });
 }

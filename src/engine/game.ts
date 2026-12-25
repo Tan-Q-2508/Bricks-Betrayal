@@ -6,7 +6,7 @@ import { NB, dist, eid, graphFor, isLand, isWater, other, vid, type Graph } from
 import { cut, islands, slide, spin, type Move } from './crack';
 import { dealMap, mapById } from './maps';
 import { pick, rand, randInt, shuffle, weighted } from './rng';
-import { RuleError, type Build, type Creature, type Game, type Hand, type Intent, type Offer, type Player, type Settings, type Shift, type Tile } from './types';
+import { RuleError, type Build, type Creature, type Game, type Hand, type Harbour, type Intent, type Offer, type Player, type Settings, type Shift, type Tile } from './types';
 
 const fail = (m: string): never => { throw new RuleError(m); };
 const need: (c: any, m: string) => asserts c = (c, m) => { if (!c) fail(m); };
@@ -267,7 +267,7 @@ export function newGame(id: string, seed: number, set: Settings, seats: Seat[]):
   const hid = g.tiles.filter((t) => t.fog); // deal hidden land afresh, so nobody can look it up
   for (let i = 0; i < 12 && hid.length; i++) { const x = shuffle(g, hid.map((t) => [t.t, t.n] as const)); hid.forEach((t, k) => { [t.t, t.n] = x[k]; }); if (!hid.some((t) => pips(t.n) === 5 && near(g, t).some((o) => pips(o.n) === 5 && o.n))) break; }
   if (isIsland(g)) { g.goal = Math.round(nP * (GOAL[0] - (nP < 3 ? 2 : nP < 4 ? 0.5 : 0)) + 2); g.ruinMax = GOAL[1] + (nP < 3 ? 6 : 0) + (set.mode === 'betrayer' ? 1 : 0); if (mod('head')) g.goal += nP; if (set.mode === 'betrayer') g.traitor = randInt(g, nP); }
-  if (tw(g, 'turtle')) wakeIslands(g); if (tw(g, 'rift')) g.shiftAt = nP >= 7 ? 1 + randInt(g, 2) : 2 + randInt(g, 3);
+  for (const h of g.harbours) { const t = T(g, h.tile); if (!graph(g).e.get(eid(t.q, t.r, h.e))!.lane) h.inland = true; } if (tw(g, 'turtle')) wakeIslands(g); if (tw(g, 'rift')) g.shiftAt = nP >= 7 ? 1 + randInt(g, 2) : 2 + randInt(g, 3);
   ev(g, 'start', { map: m.id }); if (!g.blind) wake(g);
   if (g.traitor >= 0) ev(g, 'notice', { only: [g.traitor], text: 'You are the Betrayer. Help just enough to stay hidden. You win if Ruin fills.' });
   if (mod('callings')) g.players.forEach((_, p) => g.pend.push({ k: 'perk', p, opts: shuffle(g, perksFor(g, p, false)).slice(0, 3) }));
@@ -476,23 +476,23 @@ function planShift(g: Game): Shift | null {
   const low = g.tiles.filter((t) => canSink(g, t) && isCoast(g, t)); if (low.length > 3 && all > 14) add({ kind: 'sink', tiles: grow(low, (t) => canSink(g, t), all > 40 ? 3 : 2), dir: 0, n: 1, at: [0, 0] });
   const kinds = Object.keys(found).filter((k) => k !== g.lastShift || Object.keys(found).length < 2); if (!kinds.length) return null; const s = pick(g, found[weighted(g, kinds.map((k) => [k, ({ drift: 3, crash: 3, spin: 2.5, rise: 1.6, sink: 1.2 } as any)[k]]))]); if (s.kind === 'drift' || s.kind === 'crash' || s.kind === 'spin') mark(g, g.tiles.filter((t) => s.tiles.includes(t.id))); return s;
 }
-const canSink = (g: Game, t: Tile) => 'WCSGMD'.includes(t.t) && !t.mark && !buildsAt(g, t.id).length && !g.creatures.some((x) => x.tile === t.id);
+const canSink = (g: Game, t: Tile) => 'WCSGMD'.includes(t.t) && !t.mark && t.id !== g.witch && !buildsAt(g, t.id).length && !g.creatures.some((x) => x.tile === t.id);
 /** Carries out a planned movement. The board may have changed since it was planned, so it falls back to the nearest thing that still works. */
 function shift(g: Game, s: Shift): boolean {
   if (s.kind === 'crash' && collide(g, 1, s.dir)) return true;
-  if (s.kind === 'spin') { const mv = spin(s.at[0], s.at[1], s.n); if (fits(g, 1, mv)) { const { ids, from, back, snapped } = carry(g, 1, mv), land = reshape(g, ids, from); ev(g, 'spin', { tiles: [...ids], at: s.at, n: s.n, back, snapped, land, hit: groundHit(g, land) }); return true; } }
+  if (s.kind === 'spin') { const mv = spin(s.at[0], s.at[1], s.n); if (fits(g, 1, mv)) { const { ids, from, back, snapped, ports } = carry(g, 1, mv), land = reshape(g, ids, from); ev(g, 'spin', { tiles: [...ids], at: s.at, n: s.n, back, snapped, ports, land, hit: groundHit(g, land) }); return true; } }
   if (s.kind === 'rise') { const land: Ground[] = []; for (const i of s.tiles) { const t = T(g, i); if (t && canRise(g, t)) morph(g, t, pick(g, [...'WCSGMS']), 'rise', land); } if (land.length) { touchLayout(g); ev(g, 'uplift', { land, hit: groundHit(g, land) }); return true; } }
-  if (s.kind === 'sink') { const land: Ground[] = [], back: Record<number, number> = {}; for (const i of s.tiles) { const t = T(g, i); if (!t || !canSink(g, t)) continue; for (const [p, n] of Object.entries(loseRoads(g, t.id))) back[+p] = (back[+p] ?? 0) + n; g.harbours = g.harbours.filter((h) => h.tile !== t.id); t.fog = false; t.river = undefined; t.rich = undefined; morph(g, t, 'O', 'gone', land); touchLayout(g); } if (land.length) { ev(g, 'inlet', { land, back, hit: [] }); return true; } }
+  if (s.kind === 'sink') { const land: Ground[] = [], back: Record<number, number> = {}; for (const i of s.tiles) { const t = T(g, i); if (!t || !canSink(g, t)) continue; land.push({ tile: t.id, was: t.t, t: 'O', n: 0, how: 'gone' }); drown(g, t, back); } if (land.length) { ev(g, 'inlet', { land, back, ports: mend(g, back), hit: [] }); return true; } }
   if (!plateOf(g, 1).length) return false; const d = [s.dir, ...shuffle(g, [0, 1, 2, 3, 4, 5])].find((x) => plateFree(g, 1, x));
   if (d === undefined) { if (collide(g, 1, s.dir)) return true; ev(g, 'notice', { text: 'The land groans, but holds.' }); return false; }
-  const n = d === s.dir && s.n > 1 && s.kind === 'drift' && fits(g, 1, slide(d, 2)) ? 2 : 1, { ids, from, back, snapped } = carry(g, 1, slide(d, n)), land = reshape(g, ids, from); ev(g, 'drift', { dir: d, n, tiles: [...ids], back, snapped, land, hit: groundHit(g, land) }); return true;
+  const n = d === s.dir && s.n > 1 && s.kind === 'drift' && fits(g, 1, slide(d, 2)) ? 2 : 1, { ids, from, back, snapped, ports } = carry(g, 1, slide(d, n)), land = reshape(g, ids, from); ev(g, 'drift', { dir: d, n, tiles: [...ids], back, snapped, ports, land, hit: groundHit(g, land) }); return true;
 }
 /** Where a moving plate would run into other land: pairs of tiles, one from each side. */
 function seam(g: Game, pl: number, d: number): [Tile, Tile][] { const at = graph(g).at, out: [Tile, Tile][] = []; for (const t of g.tiles) if (t.plate === pl && isLand(t.t)) { const i = at.get(`${t.q + NB[d][0]},${t.r + NB[d][1]}`), o = i === undefined ? null : T(g, i); if (o && o.plate !== pl && isLand(o.t)) out.push([t, o]); } return out; }
 const rising = (g: Game, pl: number, d: number) => [...new Set(seam(g, pl, d).flat())].filter((t) => 'WCGMD'.includes(t.t) && canChange(g, t));
 /** One change of ground: what it was, what it is now, and why. */
 export interface Ground { tile: number; was: string; t: string; n: number; how: 'peak' | 'plain' | 'shoal' | 'volcano' | 'clay' | 'slide' | 'gone' | 'rise' }
-const canChange = (g: Game, t: Tile) => !t.fog && !t.mark && !t.hole && 'WCSGMD'.includes(t.t) && (t.t === 'D' || g.tiles.filter((x) => x.t === t.t).length > 2);
+const canChange = (g: Game, t: Tile) => !t.fog && !t.mark && !t.hole && !g.creatures.some((c) => c.tile === t.id) && 'WCSGMD'.includes(t.t) && (t.t === 'D' || g.tiles.filter((x) => x.t === t.t).length > 2);
 function morph(g: Game, t: Tile, to: string, how: Ground['how'], out: Ground[]) { const was = t.t; t.t = to; if (to !== 'O') t.n ||= pick(g, [3, 4, 5, 9, 10, 11]); else t.n = 0; t.tidal = false; t.off = undefined; t.slide = false; t.rich = how === 'peak' || how === 'plain' ? { from: g.round, to: g.round + 1 } : undefined; out.push({ tile: t.id, was, t: to, n: t.n, how }); }
 /** Two lands collide: the ground between them folds up into mountains, and what washes off them turns the land below into rich fields. Settlements ride up with it. */
 function collide(g: Game, pl: number, d: number): boolean {
@@ -524,7 +524,7 @@ function carry(g: Game, pl: number, mv: Move) {
   const holes = [...from].filter((k) => !to.has(k)), next = set.map((t) => mv.at(t)); set.forEach((t, i) => { [t.q, t.r] = next[i]; }); let nid = Math.max(...g.tiles.map((t) => t.id)) + 1;
   holes.forEach((k, i) => { const [q, r] = k.split(',').map(Number); if (bumped[i]) { bumped[i].q = q; bumped[i].r = r; } else g.tiles.push({ id: nid++, q, r, t: 'O', n: 0, plate: 0 }); }); // the water it pushed aside flows in behind it
   const known = new Set(g.tiles.map((t) => `${t.q},${t.r}`)); for (const t of set) if (!isWater(t.t)) for (const [q, r] of NB) { const k = `${t.q + q},${t.r + r}`; if (!known.has(k)) { known.add(k); g.tiles.push({ id: nid++, q: t.q + q, r: t.r + r, t: 'O', n: 0, plate: 0 }); } } // there is always sea around land that moved
-  touchLayout(g); const seen = new Set<string>(), now = graph(g); g.roads = g.roads.filter((r) => { const e = eOf(g, r), E = now.e.get(e); if (seen.has(e) || !E || !(E.trail || E.lane)) { g.players[r.p].free++; back[r.p] = (back[r.p] ?? 0) + 1; return false; } seen.add(e); return true; }); return { ids, from, back, snapped };
+  touchLayout(g); const ports = mend(g, back); return { ids, from, back, snapped, ports };
 }
 /** Fish follow a swimming island: an empty shoal moves to the water beside it. */
 function follow(g: Game, ids: Set<number>): Ground[] {
@@ -535,11 +535,21 @@ function follow(g: Game, ids: Set<number>): Ground[] {
 function wakeIslands(g: Game) { const cs = islands(g.tiles), all = cs.reduce((n, c) => n + c.length, 0), pool = shuffle(g, cs.slice(1).filter((c) => c.length > 1 && c.length <= all * 0.5)); if (!pool.length) return; g.tiles.forEach((t) => (t.plate = 0)); pool.slice(0, Math.max(1, Math.round(pool.length * (0.4 + rand(g) * 0.4)))).forEach((c, i) => c.forEach((t) => (t.plate = i + 1))); }
 /** One stroke in any free direction, never further than two steps from where the island began. */
 function swim(g: Game, pl: number) {
-  const st = (g.turtle[pl] ??= { q: 0, r: 0 }), d = shuffle(g, [0, 1, 2, 3, 4, 5]).find((x) => dist({ q: st.q + NB[x][0], r: st.r + NB[x][1] }, { q: 0, r: 0 }) <= 2 && plateFree(g, pl, x)); if (d === undefined) return; const { ids, back } = carry(g, pl, slide(d)); st.q += NB[d][0]; st.r += NB[d][1]; ev(g, 'turtle', { plate: pl, dir: d, tiles: [...ids], back, land: follow(g, ids) });
+  const st = (g.turtle[pl] ??= { q: 0, r: 0 }), d = shuffle(g, [0, 1, 2, 3, 4, 5]).find((x) => dist({ q: st.q + NB[x][0], r: st.r + NB[x][1] }, { q: 0, r: 0 }) <= 2 && plateFree(g, pl, x)); if (d === undefined) return; const { ids, back, ports } = carry(g, pl, slide(d)); st.q += NB[d][0]; st.r += NB[d][1]; ev(g, 'turtle', { plate: pl, dir: d, tiles: [...ids], back, ports, land: follow(g, ids) });
 }
 const loseRoads = (g: Game, tile: number) => { const back: Record<number, number> = {}, G = graph(g); g.roads = g.roads.filter((r) => { const E = G.e.get(eOf(g, r))!; const ok = E.tiles.some((t) => t.id !== tile && (r.boat ? isWater(T(g, t.id).t) : isLand(T(g, t.id).t) || T(g, t.id).t === 'I')); const onIt = E.tiles.some((t) => t.id === tile); if (onIt && !ok) { back[r.p] = (back[r.p] ?? 0) + 1; g.players[r.p].free++; return false; } return true; }); return back; };
 const reAnchor = (g: Game, tile: number, fn: () => void) => { const G = graph(g), rs = g.roads.filter((r) => r.tile === tile).map((r) => ({ r, e: eOf(g, r) })); fn(); for (const { r, e } of rs) { const x = G.e.get(e)!.tiles.find((t) => t.id !== tile); if (x) { r.tile = x.id; r.e = x.e; } } };
-function sinkOne(g: Game) { const c = g.tiles.filter((t) => 'WCSGMD'.includes(t.t) && !t.mark && isCoast(g, t) && !buildsAt(g, t.id).length && !g.creatures.some((x) => x.tile === t.id)); if (!c.length) return; const t = pick(g, c), back = loseRoads(g, t.id); t.t = 'O'; t.n = 0; t.plate = 0; t.fog = false; t.tidal = false; t.river = undefined; t.off = undefined; g.harbours = g.harbours.filter((h) => h.tile !== t.id); touchLayout(g); ev(g, 'sink', { tile: t.id, back }); }
+function sinkOne(g: Game) { const c = g.tiles.filter((t) => canSink(g, t) && isCoast(g, t)); if (!c.length) return; const t = pick(g, c), back: Record<number, number> = {}; drown(g, t, back); ev(g, 'sink', { tile: t.id, back, ports: mend(g, back) }); }
+/** One empty tile goes under. Trails that lose their footing go back to their owners. */
+function drown(g: Game, t: Tile, back: Record<number, number>) { for (const [p, n] of Object.entries(loseRoads(g, t.id))) back[+p] = (back[+p] ?? 0) + n; Object.assign(t, { t: 'O', n: 0, plate: 0, fog: false, tidal: false, river: undefined, off: undefined, rich: undefined, slide: false, peak: undefined }); touchLayout(g); }
+/** Puts everything right after the land has changed: no trail hangs in the air, a boat lane that ran aground becomes a trail, and every harbour looks out to sea again. Returns how many harbours moved. */
+function mend(g: Game, back: Record<number, number>): number {
+  const G = graph(g), seen = new Set<string>(); g.roads = g.roads.filter((r) => { const e = eOf(g, r), E = G.e.get(e); if (seen.has(e) || !E || !(E.trail || E.lane)) { g.players[r.p].free++; back[r.p] = (back[r.p] ?? 0) + 1; return false; } seen.add(e); if (r.boat && !E.lane) r.boat = false; else if (!r.boat && !E.trail) r.boat = true; return true; });
+  const used = new Set<string>(), lost: Harbour[] = [], port = (t: Tile, e: number) => isLand(t.t) && G.e.get(eid(t.q, t.r, e))!.lane, mid = (t: Tile, e: number) => [2 * t.q + t.r + (2 * NB[e][0] + NB[e][1]) / 2, 1.732 * (t.r + NB[e][1] / 2)]; for (const h of g.harbours) { if (h.inland) continue; const t = T(g, h.tile), k = eid(t.q, t.r, h.e); if (port(t, h.e) && !used.has(k)) used.add(k); else lost.push(h); }
+  if (!lost.length) return 0; const free = g.tiles.flatMap((t) => (t.fog ? [] : [0, 1, 2, 3, 4, 5].filter((e) => port(t, e)).map((e) => ({ t, e, k: eid(t.q, t.r, e), at: mid(t, e) })))); let n = 0;
+  for (const h of lost) { const [x, y] = mid(T(g, h.tile), h.e), near = (k: string) => k.split('|').some((v) => [...used].some((u) => u.split('|').includes(v))), o = free.filter((f) => !used.has(f.k) && !near(f.k)).sort((a, b) => Math.hypot(a.at[0] - x, a.at[1] - y) - Math.hypot(b.at[0] - x, b.at[1] - y))[0]; if (!o) { g.harbours.splice(g.harbours.indexOf(h), 1); continue; } h.tile = o.t.id; h.e = o.e; used.add(o.k); n++; }
+  g.layoutV++; return n;
+}
 function riseOne(g: Game) { const c = g.tiles.filter((t) => canRise(g, t) && near(g, t).filter((o) => isLand(o.t)).length >= 2); if (!c.length) return; const t = pick(g, c); t.t = pick(g, [...'WCSGMU']); t.n = pick(g, [4, 5, 9, 10, 3, 11]); touchLayout(g); ev(g, 'rise', { tile: t.id, t: t.t, n: t.n }); }
 function bloomOne(g: Game) { const c = g.tiles.filter((t) => t.t === 'D' && !t.mark && !t.fog); if (!c.length) return; const t = pick(g, c); t.t = pick(g, [...'WCSGM']); t.n = pick(g, [4, 5, 6, 8, 9, 10]); touchLayout(g); ev(g, 'bloom', { tile: t.id, t: t.t, n: t.n }); }
 

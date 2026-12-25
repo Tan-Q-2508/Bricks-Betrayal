@@ -233,9 +233,9 @@ export const REALMS: Record<string, RealmDef> = {
 export const SHOW: Record<string, number> = {
   start: 3200, round: 1500, half: 1200, roll: 3000, act: 6200, sign: 1800, erupt: 4200, tide: 3000, crack: 3400, river: 3000, night: 3000, turtle: 4200, cavein: 3400, wind: 1800,
   sink: 3600, rise: 3600, favour: 1900, market: 1600, churn: 3000, season: 2000, karma: 2000, capital: 2000, treasure: 3200, bloom: 3000, ice: 3200, driftwarn: 4600, drift: 7000, stir: 4200, took: 0, stirauto: 3400, helper: 1600, hunt: 1500, drove: 3600, tithe: 1900, build: 1300, reveal: 2400, trade: 2500, bank: 2000,
-  well: 1500, card: 3400, pact: 2400, pactend: 1600, betray: 4600, grudge: 3000, title: 3000, ambition: 0, clear: 1800, brace: 900, gift: 1500, spread: 2200, restore: 1200,
+  well: 1500, card: 3400, pact: 2600, pactend: 1600, betray: 4600, grudge: 3000, title: 3000, ambition: 0, clear: 1800, brace: 1800, gift: 1500, spread: 2200, restore: 1200,
   heart: 2400, final: 4200, over: 3000, ruin: 1500, calm: 2000, accuse: 2600, verdict: 4200, grit: 1300, whisper: 0, peeked: 0, skip: 900, turn: 700, quiet: 2200, notice: 1800,
-  flip: 6200, landed: 2400, fates: 700, again: 1500, perk: 1700, bonus: 1100, law: 3200, bids: 4600, crown: 2600, first: 2400, honour: 3600, swapn: 2400, doom: 3800, guard: 900, raid: 5600, beacon: 3000, collide: 7000, spin: 9000, uplift: 4600, inlet: 4200,
+  flip: 6200, landed: 2400, fates: 700, again: 1500, perk: 1700, bonus: 1100, law: 3200, bids: 4600, crown: 2600, first: 2400, honour: 3600, swapn: 2400, doom: 3800, guard: 1600, raid: 5600, beacon: 3000, collide: 7000, spin: 9000, uplift: 4600, inlet: 4200,
 };
 /** Some events take longer when cards change hands as well. */
 export const showFor = (e: { k: string; stolen?: boolean }) => (SHOW[e.k] ?? 0) + (e.k === 'stir' && e.stolen ? 1900 : e.k === 'peeked' ? 1900 : 0);

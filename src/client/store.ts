@@ -14,7 +14,7 @@ export const S = {
   screen: 'home' as 'home' | 'lobby' | 'game', name: '', code: '', room: null as Shared | null, live: null as View | null, g: null as View | null, me: -1, skew: 0,
   conn: 'off' as 'off' | 'on' | 'retry', gone: '', sheet: '', arg: null as any, mode: null as Mode | null, mini: false, tile: -1,
   now: null as (Say & { id: number; ms: number; big: boolean }) | null, log: [] as { id: number; r: number; s: Say }[], toasts: [] as { id: number; text: string; bad?: boolean }[], doing: {} as Record<string, { k: string; at: number }>,
-  away: [] as Say[], playing: false, stage: '' as '' | 'round' | 'half' | 'sent', then: -1, opts: { sound: true, follow: true, quality: 'auto' as 'auto' | 'high' | 'low', full: true, hints: true },
+  away: [] as Say[], playing: false, stage: '' as '' | 'round' | 'half' | 'sent' | 'votes' | 'paid', then: -1, opts: { sound: true, follow: true, quality: 'auto' as 'auto' | 'high' | 'low', full: true, hints: true },
 };
 try { Object.assign(S.opts, JSON.parse(localStorage.getItem('bb.opts') ?? '{}')); S.name = localStorage.getItem('bb.name') ?? ''; } catch { /* private mode */ }
 export const keep = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };

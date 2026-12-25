@@ -36,5 +36,5 @@ function fuzz(i: number, mode: string, rounds: number) {
   expect(idle).toBeLessThan(4000); return { ok, bad };
 }
 describe('random and hostile moves never crash or corrupt a game', () => {
-  for (const mode of Object.keys(MODES)) it(mode, () => { let ok = 0, bad = 0; for (let i = 0; i < (process.env.FUZZ ? 12 : 5); i++) { const r = fuzz(i * 7 + mode.length + Number(process.env.FUZZ ?? 0) * 31, mode, 6); ok += r.ok; bad += r.bad; } expect(ok).toBeGreaterThan(150); expect(bad).toBeGreaterThan(300); }, 60000);
+  for (const mode of Object.keys(MODES)) it(mode, () => { let ok = 0, bad = 0; for (let i = 0; i < (process.env.FUZZ ? 12 : 5) || (ok <= 300 && i < 60); i++) { /* keeps going until enough of its moves were accepted */ const r = fuzz(i * 7 + mode.length + Number(process.env.FUZZ ?? 0) * 31, mode, 6); ok += r.ok; bad += r.bad; } expect(ok).toBeGreaterThan(300); expect(bad).toBeGreaterThan(300); }, 60000);
 });

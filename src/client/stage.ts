@@ -3,12 +3,12 @@ import { Board } from './board/board';
 import * as L from './board/land';
 import * as N from './board/nature';
 import * as M from './board/moves';
-import { COLORS, sum } from '../engine/defs';
+import { COLORS, PACE, sum } from '../engine/defs';
 import type { GEvent } from '../engine/types';
 import { S, type View } from './store';
-import { BIG } from './say';
+import { BIG, say } from './say';
 import { play } from './sound';
-import { bankAt, deal, fly, flyBacks, flyHand, landAll, mid, reveal, seatAt, setRate, type Pt, type Side } from './fly';
+import { bankAt, bond, deal, fly, flyBacks, flyHand, landAll, mid, reveal, seatAt, setRate, votes, type Pt, type Side } from './fly';
 
 const flat = (h: number[] | undefined) => (h ?? []).flatMap((n, r) => Array<number>(n).fill(r)), backs = (n: number) => Array<number>(n).fill(-1);
 const BANK: Side = { name: 'Bank', ic: 'hold', at: () => null }, CAIRN: Side = { name: 'The Cairn', ic: 'cards', at: () => mid('bank') }, NOBODY: Side = { name: 'Someone', ic: 'eye', at: () => null };
@@ -94,14 +94,14 @@ export class Stage {
       case 'tithe': play('lose'); if (e.p === me) await flyBacks(e.n, seatAt(me, me), bankAt()); else await deal(seat(g, e.p), CAIRN, backs(e.n)); return;
       case 'grit': play('gain'); await this.gifts({ [e.p]: e.got }, () => this.top()); return;
       case 'clear': play('build'); next(); b.puff(b.pos(e.tile), { n: 26, col: ['#a89888', '#e8d8b8'], spread: 1.2, up: 2.4, out: 1.6, s: 0.13 }); await b.wait(700); return;
-      case 'brace': next(); play('good'); return;
+      case 'brace': { if (e.p !== me && e.pay) { if (S.opts.follow && !b.seen(e.v)) await b.lookSpot(e.v); await flyHand(e.pay, (r) => seatAt(e.p, me, r), () => b.spotScreen(e.v), 55); } next(); play('good'); if (e.p !== me) void b.ring(e.v, COLORS[g.players[e.p].color], g.players[e.p].name); await b.pop('v', e.v); return; }
       case 'well': { play('magic'); const w = g.tiles.find((t) => t.t === 'L'), to = w ? this.at(w.id) : (mid('well') ?? bankAt()); await (e.pay ? flyHand(e.pay, (r) => seatAt(e.p, me, r), () => to, 110) : flyBacks(3, seatAt(e.p, me), to, 110)); if (w) b.puff(b.pos(w.id, 0.6), { n: 34, col: ['#9affc0', '#d9b8ff', '#ffffff'], spread: 0.4, up: 3.4, out: 0.8, s: 0.1 }); return; }
       case 'calm': play('good'); await flyBacks(3, seatAt(e.p, me), mid('ruin') ?? bankAt(), 110); return;
       case 'card': { play(e.to === me ? 'bad' : 'magic'); const ts = [e.tile, e.tile2, ...(e.tiles ?? [])].filter((x) => x !== undefined); if (ts.length) void this.look([...new Set(ts)] as number[], 1.1); await reveal(e.c, e.p >= 0 ? seatAt(e.p, me) : this.top()); if (ts.length) await b.glowTiles(ts, '#ffd98a', 700); next(); if (e.got) await this.gifts(e.got, () => this.top()); const [gone, come] = [[...this.gone], [...this.come]]; if (e.c === 'flag') await deal(seat(g, e.to), NOBODY, e.to === me && gone.length === 1 ? gone : backs(1), [], true); else if (e.c === 'tongue') await deal(seat(g, e.p), seat(g, e.to), e.p === me && gone.length === 1 ? gone : e.to === me && come.length === 1 ? come : backs(1), e.p === me && come.length === e.n ? come : e.to === me && gone.length === e.n ? gone : backs(e.n)); else if (e.from?.length) await Promise.all((e.from as number[]).map((p, i) => { const r = p === me ? (gone[0] ?? -1) : e.p === me ? (come[i] ?? -1) : -1; return fly(seatAt(p, me, r), seatAt(e.p, me, r), r, i * 120, { ms: 1000 }); })); return; }
-      case 'betray': play('betray'); flash('#b01e1e'); b.shake = 0.12; await b.wait(420); b.shake = 0; return;
+      case 'betray': { const cut = bond(seat(g, e.p), seat(g, e.to), 'snap', 3000); await b.wait(640); play('betray'); flash('#b01e1e'); b.shake = 0.12; await b.wait(420); b.shake = 0; await cut; return; }
       case 'peeked': if (e.p !== me && e.from !== me) await deal(seat(g, e.from), seat(g, e.p), backs(1), [], true); return;
       case 'grudge': play('lose'); if (e.how === 'steal' && !rest.some((x) => x.k === 'took')) await deal(seat(g, e.to), seat(g, e.p), backs(1), [], true); return;
-      case 'pact': play('good'); if (sum(e.give ?? []) + sum(e.want ?? [])) await deal(seat(g, e.a), seat(g, e.b), flat(e.give), flat(e.want)); return;
+      case 'pact': play('good'); if (sum(e.give ?? []) + sum(e.want ?? [])) await deal(seat(g, e.a), seat(g, e.b), flat(e.give), flat(e.want)); else await bond(seat(g, e.a), seat(g, e.b), 'join', 1700); return;
       case 'pactend': play('good'); if (e.back) await deal(seat(g, e.b), seat(g, e.a), flat(e.back)); return;
       case 'title': case 'first': case 'honour': case 'ambition': case 'crown': play('crown'); next(); if (e.p >= 0) burst(seatAt(e.p, me)); return;
       case 'beacon': play('crown'); { const v = g.builds.find((x) => x.p === e.p && b.vertexOf(x) === e.v); if (v) await this.look([v.tile], 0.9); } next(); await b.pop('v', e.v); burst(seatAt(e.p, me)); return;
@@ -111,7 +111,8 @@ export class Stage {
       case 'raid': play('horn'); await L.raid(b, e.held); play(e.held ? 'good' : 'bad'); await Promise.all([this.lost(e.lost, () => this.top()), this.gifts(e.got, () => this.top())]); return;
       case 'guard': play('tap'); await flyBacks(1, seatAt(e.p, me), mid('raid') ?? this.top()); return;
       case 'doom': play('boom'); await N.weather(b, 'dark', [], 2800); return;
-      case 'ruin': play('bad'); return; case 'final': play('horn'); return; case 'accuse': play('bad'); return; case 'verdict': play(e.right ? 'good' : 'bad'); return;
+      case 'ruin': play('bad'); return; case 'final': play('horn'); return; case 'accuse': play('bad'); await bond(seat(g, e.by ?? e.p), seat(g, e.who), 'point', 1900); return;
+      case 'verdict': { const l = say(e, g, me)!; play('tick'); setTimeout(() => play(e.right ? 'good' : 'bad'), 1500 * PACE[g.set.pace]); await votes(seat(g, e.who), e.yes, e.no, l.t, l.x ?? '', !!e.right || !e.pass, e.right ? 'eye' : e.pass ? 'x' : 'shield'); return; }
       case 'fates': case 'again': play('dice'); return; case 'round': case 'half': play('tick'); next(); return;
       case 'over': play('win'); next(); void N.weather(b, 'works', [], 6000); return;
       default: return;

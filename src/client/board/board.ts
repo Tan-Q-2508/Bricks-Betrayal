@@ -45,7 +45,8 @@ export class Board {
   setPad(p: { l: number; t: number; r: number; b: number }, move = true) { const o = this.pad; if (o.l === p.l && o.t === p.t && o.r === p.r && o.b === p.b) return; this.pad = { ...p }; this.resize(); if (this.turning && this.mapId) this.orbit(); else if (move && this.mapId && !this.kept && !this.moved) void this.home(); }
   /** True once a player has moved the camera away from the usual view. */
   moved = false; drag = false; onFree: ((free: boolean) => void) | null = null;
-  resize = () => { const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight; this.ren.setSize(w, h, false); this.cam.aspect = this.diceCam.aspect = w / h; const p = this.pad; this.cam.setViewOffset(w, h, (p.r - p.l) / 2, (p.b - p.t) / 2, w, h); this.diceCam.setViewOffset(w, h, (p.r - p.l) / 2, (p.b - p.t) / 2, w, h); const u = Math.max(56, Math.min(92, Math.min(w, h) * 0.1)), D = h / (2 * u * Math.tan((this.diceCam.fov * Math.PI) / 360)); this.diceCam.far = D + 40; this.diceCam.position.copy(UP).multiplyScalar(D); this.diceCam.lookAt(0, 0, 0); this.diceZ = (0.2 * (h - p.t - p.b)) / u / UP.y; this.cam.updateProjectionMatrix(); this.diceCam.updateProjectionMatrix(); this.busyUntil = performance.now() + 500; };
+  resize = () => { const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight, size = `${w}x${h}x${this.ren.getPixelRatio()}`, same = size === this.size; if (!same) { this.size = size; this.ren.setSize(w, h, false); } this.cam.aspect = this.diceCam.aspect = w / h; const p = this.pad; this.cam.setViewOffset(w, h, (p.r - p.l) / 2, (p.b - p.t) / 2, w, h); this.diceCam.setViewOffset(w, h, (p.r - p.l) / 2, (p.b - p.t) / 2, w, h); const u = Math.max(56, Math.min(92, Math.min(w, h) * 0.1)), D = h / (2 * u * Math.tan((this.diceCam.fov * Math.PI) / 360)); this.diceCam.far = D + 40; this.diceCam.position.copy(UP).multiplyScalar(D); this.diceCam.lookAt(0, 0, 0); this.diceZ = (0.2 * (h - p.t - p.b)) / u / UP.y; this.cam.updateProjectionMatrix(); this.diceCam.updateProjectionMatrix(); this.busyUntil = performance.now() + 500; if (!same && this.mapId) { this.ren.clear(); this.ren.render(this.sc, this.cam); } }; // a new size wipes the picture, so it is drawn again at once
+  private size = '';
 
   /* ---------------------------------------------------------------- clock */
   /** When on, animations jump straight to their end (hidden tab, catching up). */
@@ -66,7 +67,7 @@ export class Board {
     if (active) this.ren.shadowMap.needsUpdate = true; this.ren.clear(); this.ren.render(this.sc, this.cam); cp.x -= sx; cp.y -= sy; if (this.diceOn > 0) { this.ren.clearDepth(); const s = this.ren.shadowMap.needsUpdate; this.ren.render(this.diceScene, this.diceCam); void s; }
   };
   /** Auto lowers the resolution on slow devices; high never does; low saves battery. */
-  setQuality(q: 'auto' | 'high' | 'low') { this.quality = q; this.frames = []; this.dpr = q === 'low' ? Math.min(1, devicePixelRatio || 1) : Math.min(devicePixelRatio || 1, 2); this.ren.setPixelRatio(this.dpr); this.resize(); }
+  setQuality(q: 'auto' | 'high' | 'low') { this.quality = q; this.frames = []; this.dpr = q === 'low' ? Math.min(1, devicePixelRatio || 1) : Math.min(devicePixelRatio || 1, 2); this.ren.setPixelRatio(this.dpr); this.size = ''; this.resize(); }
   dispose() { this.dead = true; removeEventListener('resize', this.resize); this.ren.dispose(); this.ren.domElement.remove(); }
 
   /* ---------------------------------------------------------------- sea */
@@ -200,7 +201,7 @@ c*=mix(vec3(.55,.75,1.25),vec3(1.),lum)*lum;c=mix(c,far,smoothstep(45.,130.,L));
   /** How close the camera can come with everything in view, and where it has to look so that sits in the middle of the free space. */
   fit(near = 14) {
     const c = this.cam.clone(), w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight, p = this.pad, m = Math.min(w, h) * 0.022, v = V3(), ps: T.Vector3[] = [];
-    for (const o of this.tiles.values()) { const wet = isWater(o.t.t); if (wet && !o.num) continue; const q = o.g.position, r = wet ? 0.7 : 1.9; for (const [x, z] of [[-r, 0], [r, 0], [0, -r], [0, r]]) ps.push(V3(q.x + x, 0.4, q.z + z)); } for (const x of this.harbs) if (x.userData.sign) { const q = x.userData.sign.position as T.Vector3; for (const k of [-0.8, 0.8]) ps.push(V3(q.x + k, 0.9, q.z)); }
+    const swim = new Set([...this.beasts.values()].map((x) => x.tile)); for (const o of this.tiles.values()) { const wet = isWater(o.t.t), here = wet && swim.has(o.t.id); if (wet && !o.num && !here) continue; const q = o.g.position, r = here ? 1.5 : wet ? 0.7 : 1.9; for (const [x, z] of [[-r, 0], [r, 0], [0, -r], [0, r]]) ps.push(V3(q.x + x, 0.4, q.z + z)); } for (const x of this.harbs) if (x.userData.sign) { const q = x.userData.sign.position as T.Vector3; for (const k of [-0.8, 0.8]) ps.push(V3(q.x + k, 0.9, q.z)); }
     const x0 = (2 * (p.l + m)) / w - 1, x1 = 1 - (2 * (p.r + m)) / w, y0 = (2 * (p.b + m)) / h - 1, y1 = 1 - (2 * (p.t + m)) / h, H = Math.tan((c.fov * Math.PI) / 360), t = this.centre.clone(); let best = { d: 90, t: t.clone() }, lo = near, hi = 150;
     for (let i = 0; i < 13; i++) {
       const d = (lo + hi) / 2; let ok = false; for (let j = 0; j < 4; j++) { c.position.copy(t).addScaledVector(UP, d); c.lookAt(t); c.updateMatrixWorld(); let ax = 9, bx = -9, ay = 9, by = -9; for (const q of ps) { v.copy(q).project(c); ax = Math.min(ax, v.x); bx = Math.max(bx, v.x); ay = Math.min(ay, v.y); by = Math.max(by, v.y); } const ex = (ax + bx - x0 - x1) / 2, ey = (ay + by - y0 - y1) / 2; ok = bx - ax <= x1 - x0 && by - ay <= y1 - y0; if (Math.abs(ex) < 0.004 && Math.abs(ey) < 0.004) break; t.x += ex * H * c.aspect * d; t.z -= (ey * H * d) / UP.y; }
@@ -229,7 +230,7 @@ c*=mix(vec3(.55,.75,1.25),vec3(1.),lum)*lum;c=mix(c,far,smoothstep(45.,130.,L));
   lookAt(ids: number[], tight = 1, ms = 800) { return this.lookPts(ids.map((i) => this.tiles.get(i)?.g.position).filter(Boolean) as T.Vector3[], tight, ms); }
   /** Slides over to a corner or path without zooming. */
   lookSpot(id: string) { if (this.busyHands()) return Promise.resolve(); this.kept ??= { t: this.ctl.target.clone(), c: this.cam.position.clone() }; const t = this.spot(id).setY(0), o = this.cam.position.clone().sub(this.ctl.target); return this.fly(t, t.clone().add(o), 600); }
-  async unlook() { const k = this.kept; if (!k) return; const n = this.flight + 1; await this.fly(k.t, k.c, 700); if (this.flight === n) this.kept = null; }
+  async unlook() { const k = this.kept; if (!k) return; if (!this.moved) return this.home(); const n = this.flight + 1; await this.fly(k.t, k.c, 700); if (this.flight === n) this.kept = null; }
   /** Where a corner or path is. */
   spot(id: string) { const v = id.split('|').map((x) => this.corner(x).v); return v.length > 1 ? v[0].clone().lerp(v[1], 0.5) : v[0].clone(); }
   /** Is a spot comfortably on screen, clear of the panels? */

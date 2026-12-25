@@ -10,7 +10,7 @@ import { check } from '../scripts/sim';
 
 const s = { rng: 99 + Number(process.env.FUZZ ?? 0) * 7717 };
 const junk = (): any => pick(s, [undefined, null, -1, 0, 1, 3, 6, 7, 999, 1.5, NaN, Infinity, 'x', '', '__proto__', {}, [], [1, 0, 0, 0, 0, 0, 0], [-1, 2, 0, 0, 0, 0, 0], [0.5, 0, 0, 0, 0, 0, 0], [1, 1, 1, 0, 0, 0, 0], true, false]);
-const KINDS = ['roll', 'end', 'trail', 'lane', 'camp', 'town', 'hold', 'bank', 'brace', 'tithe', 'stir', 'hunt', 'grit', 'clear', 'kitsune', 'offer', 'answer', 'counter', 'take', 'cancel', 'gift', 'well', 'wellpick', 'play', 'pact', 'pactyes', 'pactno', 'betray', 'grudge', 'whisper', 'accuse', 'vote', 'constructor', 'toString', '__proto__'];
+const KINDS = ['roll', 'end', 'trail', 'lane', 'camp', 'town', 'hold', 'bank', 'brace', 'tithe', 'stir', 'hunt', 'grit', 'clear', 'kitsune', 'offer', 'answer', 'counter', 'take', 'cancel', 'gift', 'well', 'wellpick', 'pick', 'play', 'pact', 'pactyes', 'pactno', 'betray', 'grudge', 'whisper', 'accuse', 'vote', 'constructor', 'toString', '__proto__'];
 const KEYS = ['v', 'e', 'c', 'tile', 'tile2', 'res', 'res2', 'give', 'get', 'want', 'to', 'id', 'p', 'n', 'k', 'pay', 'cards', 'yes', 'i', 'how', 'calm', 'pact', 'counter', 'victim'];
 function smart(g: Game, p: number): any { // moves that are nearly right, to reach deep into the rules
   const gr = G.graph(g), P = g.players[p], h = () => { const x = [0, 0, 0, 0, 0, 0, 0]; for (let i = 0; i < 1 + randInt(s, 3); i++) x[randInt(s, 7)]++; return x; };

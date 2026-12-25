@@ -39,6 +39,8 @@ export function drop(r: Room, name: string, now: number) {
   const m = find(r, name); if (!m || !m.conn) return; m.conn = false; m.left = now;
   if (same(r.host, name)) { const next = people(r).sort((a, b) => a.at - b.at)[0]; if (next) r.host = next.name; } if (!people(r).length) r.empty = now; syncConn(r);
 }
+/** Leaving on purpose. In the lobby the seat is given up; in a game it is kept in case you change your mind. */
+export function leave(r: Room, name: string, now: number) { drop(r, name, now); if (r.phase === 'lobby') r.members = r.members.filter((m) => !same(m.name, name)); }
 function syncConn(r: Room) { r.game?.players.forEach((P) => { const m = find(r, P.name); P.conn = !!m && (m.conn || m.bot); }); }
 
 const CHOICES: Record<string, readonly any[]> = { mode: Object.keys(MODES), acts: ['off', 'rare', 'normal', 'cruel'], creatures: ['off', 'helpers', 'few', 'many'], timer: [0, 45, 60, 90, 120], pace: ['relaxed', 'normal', 'quick'], target: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], handLimit: [7, 8, 9, 10, 12, 15], starting: ['normal', 'rich'], teamSize: [2, 3], diff: ['', 'Medium', 'Hard', 'Brutal'], realm: ['', ...Object.keys(REALMS)] };

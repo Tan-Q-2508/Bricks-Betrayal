@@ -18,7 +18,7 @@ export function publicGame(g: Game) {
 export const publicEvents = (g: Game, since = 0): GEvent[] => g.ev.filter((e) => e.id > since && !e.only);
 /** The part only one player sees. */
 export function privateGame(g: Game, p: number, since = 0) {
-  if (p < 0) return { i: -1, ev: [] as GEvent[] }; const P = g.players[p], w = g.pend.find((x) => x.k === 'wellpick' && x.p === p) as any;
-  return { i: p, hand: P.hand, cards: P.cards, ambition: P.ambition, traitor: g.traitor === p, whisper: g.traitor === p ? g.whisper : 0, opts: w?.opts ?? null, asked: g.pacts.filter((x) => !x.on && (x.a === p || x.b === p)), ev: g.ev.filter((e) => e.id > since && e.only?.includes(p)) };
+  if (p < 0) return { i: -1, ev: [] as GEvent[] }; const P = g.players[p], w = g.pend.find((x) => x.k === 'wellpick' && x.p === p) as any, pk = g.pend.find((x) => x.k === 'peek' && x.p === p) as any;
+  return { i: p, hand: P.hand, cards: P.cards, ambition: P.ambition, traitor: g.traitor === p, whisper: g.traitor === p ? g.whisper : 0, opts: w?.opts ?? null, peek: pk ? g.players[pk.from].hand : null, asked: g.pacts.filter((x) => !x.on && (x.a === p || x.b === p)), ev: g.ev.filter((e) => e.id > since && e.only?.includes(p)) };
 }
 export type PublicGame = ReturnType<typeof publicGame>; export type PrivateGame = ReturnType<typeof privateGame> & { hand?: number[] };

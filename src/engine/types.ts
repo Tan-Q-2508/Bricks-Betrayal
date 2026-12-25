@@ -40,7 +40,8 @@ export type Pending =
   | { k: 'tithe'; p: number; n: number }
   | { k: 'stir'; p: number; free?: boolean }
   | { k: 'wellpick'; p: number; opts: string[] }
-  | { k: 'vote'; p: number };
+  | { k: 'vote'; p: number }
+  | { k: 'peek'; p: number; from: number };
 export interface GEvent { id: number; k: string; only?: number[]; [x: string]: any }
 
 export interface Game {

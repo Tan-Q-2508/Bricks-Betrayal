@@ -52,6 +52,7 @@ function pendMove(g: Game, p: number, x: any): Intent | null {
   if (x.k === 'stir' && !x.free && g.pend.some((y) => y.k === 'tithe')) return null;
   if (x.k === 'tithe') { const h = [...g.players[p].hand], c = none(); for (let i = 0; i < x.n; i++) { const j = h.slice(0, 6).indexOf(Math.max(...h.slice(0, 6))); const k = h[j] > 0 ? j : GLIM; h[k]--; c[k]++; } return { a: 'tithe', cards: c }; }
   if (x.k === 'wellpick') return { a: 'wellpick', i: CARDS[x.opts[1]].secret ? 1 : 0 };
+  if (x.k === 'peek') { const h = g.players[p].hand, t = g.players[x.from].hand, r = [...BASIC, GLIM].filter((i) => t[i] > 0).sort((a, b) => h[a] - h[b])[0]; return { a: 'pick', res: r ?? 0 }; }
   if (x.k === 'vote') return { a: 'vote', yes: g.accuse!.who !== p && rand(g) < 0.5 };
   let best: Intent = { a: 'stir' }, bw = -1e9;
   for (const o of G.legalStir(g, p, !!x.free)) for (const id of o.tiles) { const t = G.T(g, id); let s = rand(g) * 0.5; for (const b of G.buildsAt(g, id)) { const w = pips(t.n) * Math.min(2, b.lv) * (BEASTS[g.creatures[o.c].k].helper ? -1 : 1); s += b.p === p || (G.isTeams(g) && g.players[b.p].team === g.players[p].team) ? -w * 1.6 : w * (0.5 + G.publicRenown(g, b.p) / 8) + (sum(g.players[b.p].hand) ? 1 : 0); } if (G.isIsland(g)) s = -s; if (s > bw) { bw = s; best = { a: 'stir', c: o.c, tile: id }; } }
@@ -115,7 +116,7 @@ function cardMove(g: Game, p: number, k: string): Record<string, any> | null {
     case 'rain': { const t = g.tiles.find((x) => x.off && x.off.until >= g.round && !x.hole && G.ownersAt(g, x.id).includes(p)); return t ? { tile: t.id } : null; }
     case 'toll': return g.players.some((x, i) => i !== p && sum(x.hand) > sum(h) && !G.safeFrom(g, p, i) && !(G.isTeams(g) && x.team === g.players[p].team)) ? {} : null;
     case 'whistle': return G.legalStir(g, p, true).length && !G.isIsland(g) ? {} : null; case 'flag': return q === undefined ? null : { p: q };
-    case 'sight': { if (q === undefined) return null; const r = [...BASIC, GLIM].filter((i) => g.players[q].hand[i] > 0).sort((a, b) => h[a] - h[b])[0]; return { p: q, res: r }; }
+    case 'sight': return q === undefined ? null : { p: q };
     case 'tongue': { const f = BASIC.filter((i) => h[i] > 0).sort((a, b) => h[b] - h[a])[0]; return q === undefined || f === undefined ? null : { p: q, give: f }; }
     case 'dirt': { if (G.isIsland(g)) return null; const t = g.tiles.filter((x) => 'WCSGMUF'.includes(x.t) && !x.fog && !G.ownersAt(g, x.id).includes(p)).map((x) => [x, G.buildsAt(g, x.id).reduce((s, b) => s + b.lv, 0) * pips(x.n)] as const).sort((a, b) => b[1] - a[1])[0]; return t && t[1] > 4 ? { tile: t[0].id } : null; }
     case 'twist': { const val = (t: any) => G.buildsAt(g, t.id).reduce((s, b) => s + (b.p === p ? 1 : -0.7) * Math.min(2, b.lv), 0), ts = g.tiles.filter((t) => t.n && !t.fog && t.t !== 'V'); const a = ts.filter((t) => pips(t.n) <= 2).sort((x, y) => val(y) - val(x))[0], b = ts.filter((t) => pips(t.n) >= 4).sort((x, y) => val(x) - val(y))[0]; return a && b && val(a) > 0 && val(b) < 0 ? { tile: a.id, tile2: b.id } : null; }

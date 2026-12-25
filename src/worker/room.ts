@@ -46,19 +46,19 @@ export class Room extends DurableObject<Env> {
       if (m.t === 'doing') { const k = String(m.k ?? ''); if (/^[a-z]{0,10}$/.test(k)) for (const w of this.ctx.getWebSockets()) if (w !== ws && w.deserializeAttachment()) this.say(w, { t: 'doing', name: att!.name, k }); return; } // nothing to save, just a hint for the others
       const swept = this.sweep(now, ws);
       if (m.t === 'act') R.play(r, att!.name, m.i, now); else if (m.t === 'lobby') { const kicked = m.do === 'kick' ? String(m.name) : ''; R.lobby(r, att!.name, m, now); if (kicked && !R.find(r, kicked)) this.shut(kicked, CLOSE.closed); } else if (m.t === 'leave') { this.shut(att!.name, CLOSE.gone); R.leave(r, att!.name, now); } else if (!swept) return;
-      this.commit(); this.send(); this.say(ws, { t: 'ok', n: seq });
+      this.push(); this.say(ws, { t: 'ok', n: seq });
     } catch (e) { this.undo(e); this.say(ws, { t: 'err', n: seq, m: e instanceof RuleError ? e.message : 'That did not work. Please try again.' }); }
   }
   private join(ws: WebSocket, m: any, now: number) {
     const { m: me, took } = R.join(this.r!, m.name, String(m.token ?? ''), now); if (took) this.shut(me.name, CLOSE.replaced);
-    ws.serializeAttachment({ name: me.name, at: now } satisfies Att); this.commit(); this.send(ws); this.say(ws, { t: 'you', name: me.name }); this.sendTo(ws, this.pack(0), 0, true);
+    ws.serializeAttachment({ name: me.name, at: now } satisfies Att); this.push(ws); this.say(ws, { t: 'you', name: me.name }); this.sendTo(ws, this.pack(0), 0, true);
   }
   async webSocketClose(ws: WebSocket) { this.gone(ws); }
   async webSocketError(ws: WebSocket) { this.gone(ws); }
   private gone(ws: WebSocket) {
     this.rate.delete(ws); const a = ws.deserializeAttachment() as Att | null; if (!a || !this.r) return;
     if (this.ctx.getWebSockets().some((w) => w !== ws && w.readyState === 1 && (w.deserializeAttachment() as Att | null)?.name === a.name)) return; // replaced by a newer tab
-    R.drop(this.r, a.name, Date.now()); this.commit(); this.send(ws);
+    R.drop(this.r, a.name, Date.now()); this.push(ws);
   }
   /** Phones that went to sleep or lost signal never say goodbye: no heartbeat for a while counts as leaving. */
   private sweep(now: number, me?: WebSocket) {
@@ -67,7 +67,7 @@ export class Room extends DurableObject<Env> {
   async alarm() {
     this.alarmAt = 0; const r = this.r; if (!r) return; const now = Date.now();
     if (r.empty && now >= r.empty + (r.phase === 'game' ? R.GAME_TTL : R.LOBBY_TTL) - 1000) { for (const w of this.ctx.getWebSockets()) w.close(CLOSE.closed, 'closed'); this.r = null; this.saved = ''; await this.ctx.storage.deleteAll(); return; }
-    try { const s = this.sweep(now), t = R.tick(r, now); if (s || t) { this.commit(); this.send(); } else this.arm(); } catch (e) { this.undo(e); this.alarmAt = Date.now() + 4000; await this.ctx.storage.setAlarm(this.alarmAt); }
+    try { const s = this.sweep(now), t = R.tick(r, now); if (s || t) this.push(); else this.arm(); } catch (e) { this.undo(e); this.alarmAt = Date.now() + 4000; await this.ctx.storage.setAlarm(this.alarmAt); }
   }
 
   /* ---- saving, clocks, sending */
@@ -76,7 +76,8 @@ export class Room extends DurableObject<Env> {
   private arm() { const w = R.nextWake(this.r!, Date.now()); if (!w) return; if (this.alarmAt && this.alarmAt <= w && this.alarmAt > Date.now()) return; this.alarmAt = w; void this.ctx.storage.setAlarm(w); }
   private pack(since: number) { return JSON.stringify(R.shared(this.r!, Date.now(), since)); }
   private sendTo(ws: WebSocket, pack: string, since: number, full = false) { const a = ws.deserializeAttachment() as Att | null; if (!a) return; try { ws.send(`{"t":"room","full":${full},"s":${pack},"me":${JSON.stringify(R.personal(this.r!, a.name, since))}}`); } catch { /* closing */ } }
-  private send(skip?: WebSocket) { const r = this.r!, since = r.sent, pack = this.pack(since); r.sent = R.lastEvent(r); for (const w of this.ctx.getWebSockets()) if (w !== skip) this.sendTo(w, pack, since); }
+  /** Saves the room and tells everyone. The message is written first, because the board pictures in it are not kept. */
+  private push(skip?: WebSocket) { const r = this.r!, since = r.sent, pack = this.pack(since); r.sent = R.lastEvent(r); R.trim(r); this.commit(); for (const w of this.ctx.getWebSockets()) if (w !== skip) this.sendTo(w, pack, since); }
   private say(ws: WebSocket, m: unknown) { try { ws.send(JSON.stringify(m)); } catch { /* closing */ } }
   private shut(name: string, code: number) { for (const w of this.ctx.getWebSockets()) if ((w.deserializeAttachment() as Att | null)?.name.toLowerCase() === name.toLowerCase()) { w.serializeAttachment(null); try { w.close(code, 'bye'); } catch { /* closed */ } } }
 }

@@ -8,9 +8,12 @@ import { GEO, Pot, SOLID, V3, back, canvas, cyl, ease, glow, hash, mix, out, pla
 import { DRESS, H, beacon, crownModel, landmark, lights, rock, settlement, trailPot } from './dress';
 import { LOOKS, type Look } from './looks';
 import { makeBeast, type Beast } from './beasts';
+import { wayAlong, type XZ } from '../../engine/crack';
+import { RCOL } from '../colors';
 
-const R = 2, W = Math.sqrt(3) * R; export const RCOL = ['#7cc06a', '#e58a5f', '#b9c4cc', '#f2cf5b', '#6fc7dc', '#d3a06d', '#c6a2ff'];
+const R = 2, W = Math.sqrt(3) * R;
 export const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+const UP = V3(0, 0.83, 0.56).normalize();
 const px = (q: number, r: number) => V3(W * (q + r / 2), 0, 1.5 * R * r), vpos = (id: string) => { const [a, b] = id.split(',').map(Number); return V3((W / 2) * a, 0, (R / 2) * b); };
 export type Mark = { k: 'v' | 'e' | 't'; id: string };
 export interface TO { t: Tile; g: T.Group; sig: string; y: number; plate: number; tag?: T.Sprite; num: number; lit: T.Object3D | null; shape: T.ShapeGeometry; over?: T.Mesh; overKey: string }
@@ -26,11 +29,14 @@ export class Board {
 
   constructor(public host: HTMLElement) {
     const ren = (this.ren = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })); this.dpr = Math.min(devicePixelRatio || 1, 2); ren.setPixelRatio(this.dpr); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.shadowMap.autoUpdate = false; ren.toneMapping = T.ACESFilmicToneMapping; ren.autoClear = false; host.insertBefore(ren.domElement, host.firstChild);
-    const c = (this.ctl = new MapControls(this.cam, ren.domElement)); Object.assign(c, { enableDamping: true, dampingFactor: 0.12, minDistance: 9, maxDistance: 120, maxPolarAngle: 1.18, minPolarAngle: 0.12, screenSpacePanning: false, zoomToCursor: true }); c.addEventListener('start', () => { this.busyUntil = performance.now() + 2500; this.onMove?.(); }); c.addEventListener('change', () => { const t = c.target, m = this.radius * 0.95; const d = V3(t.x - this.centre.x, 0, t.z - this.centre.z); if (d.length() > m) { d.setLength(m); const nx = this.centre.x + d.x, nz = this.centre.z + d.z; this.cam.position.x += nx - t.x; this.cam.position.z += nz - t.z; t.x = nx; t.z = nz; } });
+    const c = (this.ctl = new MapControls(this.cam, ren.domElement)); Object.assign(c, { enableDamping: true, dampingFactor: 0.12, minDistance: 9, maxDistance: 120, maxPolarAngle: 1.18, minPolarAngle: 0.12, screenSpacePanning: false, zoomToCursor: true }); c.addEventListener('start', () => { this.busyUntil = performance.now() + 2500; this.held = Infinity; this.flight++; this.kept = null; this.onMove?.(); }); c.addEventListener('end', () => { this.held = performance.now(); this.busyUntil = performance.now() + 1500; }); c.addEventListener('change', () => { const t = c.target, m = this.radius * 0.95; const d = V3(t.x - this.centre.x, 0, t.z - this.centre.z); if (d.length() > m) { d.setLength(m); const nx = this.centre.x + d.x, nz = this.centre.z + d.z; this.cam.position.x += nx - t.x; this.cam.position.z += nz - t.z; t.x = nx; t.z = nz; } });
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.05; this.sc.add(this.hemi, this.sun, this.sun.target, this.world, this.harb, this.markMeshes); this.makeSea();
     this.parts = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial({ toneMapped: false }), 900); this.parts.count = 0; this.parts.frustumCulled = false; this.parts.setColorAt(0, new T.Color('#fff')); this.sc.add(this.parts); this.makeDice(); this.input(); this.resize(); addEventListener('resize', this.resize); new ResizeObserver(this.resize).observe(host); document.addEventListener('visibilitychange', () => { this.last = 0; }); requestAnimationFrame(this.frame);
   }
-  resize = () => { const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight; this.ren.setSize(w, h, false); this.cam.aspect = this.diceCam.aspect = w / h; const land = w > h; this.cam.setViewOffset(w, h, 0, Math.min(56, h * (land ? 0.05 : 0.03)), w, h); this.cam.updateProjectionMatrix(); this.diceCam.updateProjectionMatrix(); this.busyUntil = performance.now() + 500; };
+  /** Screen edges taken by panels. The island is framed in what is left. */
+  pad = { l: 0, t: 0, r: 0, b: 0 };
+  setPad(p: { l: number; t: number; r: number; b: number }, move = true) { const o = this.pad; if (o.l === p.l && o.t === p.t && o.r === p.r && o.b === p.b) return; this.pad = { ...p }; this.resize(); if (move && this.mapId && !this.kept) void this.home(); }
+  resize = () => { const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight; this.ren.setSize(w, h, false); this.cam.aspect = this.diceCam.aspect = w / h; const p = this.pad; this.cam.setViewOffset(w, h, (p.r - p.l) / 2, (p.b - p.t) / 2, w, h); this.diceCam.setViewOffset(w, h, (p.r - p.l) / 2, (p.b - p.t) / 2, w, h); this.cam.updateProjectionMatrix(); this.diceCam.updateProjectionMatrix(); this.busyUntil = performance.now() + 500; };
 
   /* ---------------------------------------------------------------- clock */
   /** When on, animations jump straight to their end (hidden tab, catching up). */
@@ -47,7 +53,7 @@ export class Board {
     for (const o of this.tiles.values()) if (o.lit) { if (o.lit.name === 'orb') o.lit.position.y = o.y + 0.85 + Math.sin(t * 1.6) * 0.12; else if (o.lit.name === 'lava') o.lit.scale.x = o.lit.scale.z = 1 + Math.sin(t * 2.3) * 0.05; }
     if (this.marks.length) { const s = 1 + Math.sin(t * 4) * 0.1; for (const m of this.marks) { const on = m.m.id === this.sel; if ((m.o as any).isSprite) m.o.scale.setScalar((m.m.k === 'e' ? 0.62 : 0.85) * (on ? 1.7 : s)); else ((m.o as T.Mesh).material as any).opacity = on ? 0.75 : 0.3 + 0.12 * Math.sin(t * 4); } }
     if (this.warnMesh) this.warnMesh.children.forEach((c: any) => (c.material.opacity = c.userData.op * (0.8 + 0.2 * Math.sin(t * 3.2))));
-    this.emit(dt * this.speed); this.ctl.update(); const cp = this.cam.position, sx = this.shake && !calm() ? (Math.random() - 0.5) * this.shake : 0, sy = sx ? (Math.random() - 0.5) * this.shake * 0.6 : 0; cp.x += sx; cp.y += sy;
+    if (this.turning) { const d = this.cam.position.clone().sub(this.ctl.target).applyAxisAngle(V3(0, 1, 0), dt * 0.05); this.cam.position.copy(this.ctl.target).add(d); this.busyUntil = now + 200; } this.emit(dt * this.speed); this.ctl.update(); const cp = this.cam.position, sx = this.shake && !calm() ? (Math.random() - 0.5) * this.shake : 0, sy = sx ? (Math.random() - 0.5) * this.shake * 0.6 : 0; cp.x += sx; cp.y += sy;
     if (active) this.ren.shadowMap.needsUpdate = true; this.ren.clear(); this.ren.render(this.sc, this.cam); cp.x -= sx; cp.y -= sy; if (this.diceOn > 0) { this.ren.clearDepth(); const s = this.ren.shadowMap.needsUpdate; this.ren.render(this.diceScene, this.diceCam); void s; }
   };
   /** Auto lowers the resolution on slow devices; high never does; low saves battery. */
@@ -71,8 +77,8 @@ c=mix(c,far,smoothstep(45.,130.,L));gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }` })); this.sc.add(this.sea);
   }
-  bakeSea(shift?: { ids: Set<number>; d: T.Vector3 }) {
-    const n = 160, S = this.span, pts: number[] = []; for (const [id, o] of this.tiles) if (!isWater(o.t.t)) { const m = shift?.ids.has(id); pts.push(o.g.position.x + (m ? 0 : 0), o.g.position.z); } const a = this.dt.image.data as unknown as Uint16Array;
+  bakeSea() {
+    const n = 160, S = this.span, pts: number[] = []; for (const o of this.tiles.values()) if (!isWater(o.t.t)) pts.push(o.g.position.x, o.g.position.z); const a = this.dt.image.data as unknown as Uint16Array;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = ((i + 0.5) / n - 0.5) * 2 * S, z = ((j + 0.5) / n - 0.5) * 2 * S; let b = 1e9; for (let k = 0; k < pts.length; k += 2) { const dx = pts[k] - x, dz = pts[k + 1] - z, q = dx * dx + dz * dz; if (q < b) b = q; } a[j * n + i] = T.DataUtils.toHalfFloat(Math.min(20, Math.sqrt(b) - 1.72)); } this.dt.needsUpdate = true;
   }
 
@@ -167,16 +173,33 @@ c=mix(c,far,smoothstep(45.,130.,L));gl_FragColor=vec4(c,1.);
 
   /* ---------------------------------------------------------------- camera */
   /** Finds the closest camera that still shows every land tile, with room for the panels. */
-  fit() {
-    const c = this.cam.clone(), dir = V3(0, 0.83, 0.56).normalize(), wide = this.cam.aspect > 1, ps = [...this.tiles.values()].filter((o) => !isWater(o.t.t)).map((o) => o.g.position), mx = wide ? 0.9 : 0.95, top = wide ? 0.72 : 0.74, bot = wide ? -0.7 : -0.62, v = V3(); let best = { d: 60, z: 0 };
-    let lo = 14, hi = 150; for (let i = 0; i < 16; i++) { const d = (lo + hi) / 2; let ok = false, z = 0; for (const k of [0, 0.04, 0.08, -0.04, 0.12, -0.08]) { z = k * d; const t = this.centre.clone().add(V3(0, 0, z)); c.position.copy(t).addScaledVector(dir, d); c.lookAt(t); c.updateMatrixWorld(); if (ps.every((p) => { for (const [x, q] of [[-1.9, 0], [1.9, 0], [0, -1.9], [0, 1.9]]) { v.set(p.x + x, 0.4, p.z + q).project(c); if (Math.abs(v.x) > mx || v.y > top || v.y < bot) return false; } return true; })) { ok = true; break; } } if (ok) { hi = d; best = { d, z }; } else lo = d; } return best;
+  fit(points?: T.Vector3[], near = 14) {
+    const c = this.cam.clone(), dir = UP, w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight, p = this.pad, m = Math.min(w, h) * 0.025, ps = points ?? [...this.tiles.values()].filter((o) => !isWater(o.t.t)).map((o) => o.g.position), mid = points ? new T.Box3().setFromPoints(points).getCenter(V3()).setY(0) : this.centre, v = V3();
+    const x0 = (2 * (p.l + m)) / w - 1, x1 = 1 - (2 * (p.r + m)) / w, y0 = (2 * (p.b + m)) / h - 1, y1 = 1 - (2 * (p.t + m * 2.2)) / h; let best = { d: 90, z: 0 }, lo = near, hi = 150;
+    for (let i = 0; i < 16; i++) { const d = (lo + hi) / 2; let ok = false, z = 0; for (const k of [0, 0.04, 0.08, -0.04, 0.12, -0.08]) { z = k * d; const t = mid.clone().add(V3(0, 0, z)); c.position.copy(t).addScaledVector(dir, d); c.lookAt(t); c.updateMatrixWorld(); if (ps.every((q) => { for (const [x, y] of [[-1.9, 0], [1.9, 0], [0, -1.9], [0, 1.9]]) { v.set(q.x + x, 0.4, q.z + y).project(c); if (v.x < x0 || v.x > x1 || v.y > y1 || v.y < y0) return false; } return true; })) { ok = true; break; } } if (ok) { hi = d; best = { d, z }; } else lo = d; } return best;
   }
-  home(now = false) { const { d, z } = this.fit(), t = this.centre.clone().add(V3(0, 0, z)), c = t.clone().add(V3(0, 0.83, 0.56).normalize().multiplyScalar(d)); this.home0.copy(c); if (now) { this.ctl.target.copy(t); this.cam.position.copy(c); this.ctl.update(); return Promise.resolve(); } return this.fly(t, c, 900); }
-  fly(t: T.Vector3, c: T.Vector3, ms: number) { const a = this.ctl.target.clone(), b = this.cam.position.clone(); return this.tw(ms, (k) => { const s = ease(k); this.ctl.target.lerpVectors(a, t, s); this.cam.position.lerpVectors(b, c, s); }); }
+  home(now = false) { const { d, z } = this.fit(), t = this.centre.clone().add(V3(0, 0, z)), c = t.clone().add(UP.clone().multiplyScalar(d)); this.home0.copy(c); this.kept = null; if (now) { this.flight++; this.ctl.target.copy(t); this.cam.position.copy(c); this.ctl.update(); return Promise.resolve(); } return this.fly(t, c, 900); }
+  /** The opening: from far out at sea, round the island, down to the table view. */
+  intro() { const { d, z } = this.fit(), t = this.centre.clone().add(V3(0, 0, z)), n = ++this.flight, p = V3(); this.kept = null; return this.tw(2700, (k) => { if (n !== this.flight) return; const s = ease(k), a = -1.5 * (1 - s), l = d * (1.75 - 0.75 * s), h = 0.5 + (UP.y - 0.5) * s, f = Math.sqrt(1 - h * h); p.set(Math.sin(a) * f, h, Math.cos(a) * f); this.ctl.target.copy(t); this.cam.position.copy(t).addScaledVector(p, l); }); }
+  /** Slowly circles the island (home screen). Call it every frame through `turning`. */
+  turning = false;
+  flight = 0; held = 0;
+  /** Is the player holding the camera right now, or only just let go? */
+  busyHands() { return performance.now() - this.held < 1600; }
+  fly(t: T.Vector3, c: T.Vector3, ms: number) { const n = ++this.flight, a = this.ctl.target.clone(), b = this.cam.position.clone(); return this.tw(ms, (k) => { if (n !== this.flight) return; const s = ease(k); this.ctl.target.lerpVectors(a, t, s); this.cam.position.lerpVectors(b, c, s); }); }
   kept: { t: T.Vector3; c: T.Vector3 } | null = null;
-  /** Moves in on some tiles; `unlook` goes back to where the player had the camera. */
-  lookAt(ids: number[], tight = 1) { const ps = ids.map((i) => this.tiles.get(i)?.g.position).filter(Boolean) as T.Vector3[]; if (!ps.length) return Promise.resolve(); this.kept ??= { t: this.ctl.target.clone(), c: this.cam.position.clone() }; const b = new T.Box3().setFromPoints(ps), t = b.getCenter(V3()).setY(0), r = Math.max(4.5, b.getSize(V3()).length() / 2 + 3) * tight, d = Math.min(this.cam.position.distanceTo(this.ctl.target) * 1.02, Math.max(17, r / (Math.tan((this.cam.fov * Math.PI) / 360) * Math.min(1, this.cam.aspect)))), dir = this.cam.position.clone().sub(this.ctl.target).normalize(); return this.fly(t, t.clone().add(dir.multiplyScalar(d)), 800); }
-  unlook() { const k = this.kept; this.kept = null; return k ? this.fly(k.t, k.c, 700) : Promise.resolve(); }
+  /** Moves in on some places; `unlook` goes back to where the player had the camera. */
+  lookPts(ps: T.Vector3[], tight = 1) { if (!ps.length || this.busyHands()) return Promise.resolve(); this.kept ??= { t: this.ctl.target.clone(), c: this.cam.position.clone() }; const b = new T.Box3().setFromPoints(ps), t = b.getCenter(V3()).setY(0), k = Math.max(4.5, b.getSize(V3()).length() / 2 + 3) * tight, h = this.host.clientHeight || innerHeight, w = this.host.clientWidth || innerWidth, free = Math.min((h - this.pad.t - this.pad.b) / h, ((w - this.pad.l - this.pad.r) / h)), d = Math.min(this.cam.position.distanceTo(this.ctl.target) * 1.02, Math.max(17, k / (Math.tan((this.cam.fov * Math.PI) / 360) * Math.max(0.4, Math.min(1, free))))), dir = this.cam.position.clone().sub(this.ctl.target).normalize(); return this.fly(t, t.clone().add(dir.multiplyScalar(d)), 800); }
+  lookAt(ids: number[], tight = 1) { return this.lookPts(ids.map((i) => this.tiles.get(i)?.g.position).filter(Boolean) as T.Vector3[], tight); }
+  /** Slides over to a corner or path without zooming. */
+  lookSpot(id: string) { if (this.busyHands()) return Promise.resolve(); this.kept ??= { t: this.ctl.target.clone(), c: this.cam.position.clone() }; const t = this.spot(id).setY(0), o = this.cam.position.clone().sub(this.ctl.target); return this.fly(t, t.clone().add(o), 600); }
+  async unlook() { const k = this.kept; if (!k) return; const n = this.flight + 1; await this.fly(k.t, k.c, 700); if (this.flight === n) this.kept = null; }
+  /** Where a corner or path is. */
+  spot(id: string) { const v = id.split('|').map((x) => this.corner(x).v); return v.length > 1 ? v[0].clone().lerp(v[1], 0.5) : v[0].clone(); }
+  /** Is a spot comfortably on screen, clear of the panels? */
+  seen(id: string) { const p = this.spotScreen(id), r = this.ren.domElement.getBoundingClientRect(), m = 46, q = this.pad; return p.x > r.left + q.l + m && p.x < r.right - q.r - m && p.y > r.top + q.t + m && p.y < r.bottom - q.b - m; }
+  /** The corner a settlement stands on. */
+  vertexOf(b: { tile: number; c: number }) { const t = this.tiles.get(b.tile)?.t; return t ? vid(t.q, t.r, b.c) : ''; }
 
   /* ---------------------------------------------------------------- particles */
   puff(at: T.Vector3, o: { n?: number; col: string[]; spread?: number; up?: number; out?: number; g?: number; life?: number; s?: number }) { const c = new T.Color(); for (let i = 0; i < (o.n ?? 12); i++) { if (this.pd.length >= 900) return; const a = Math.random() * 6.283, d = Math.random() * (o.spread ?? 0.3), l = (o.life ?? 0.9) * (0.6 + Math.random() * 0.7), k = Math.random() * (o.out ?? 1); this.pd.push({ p: V3(at.x + Math.cos(a) * d, at.y, at.z + Math.sin(a) * d), v: V3(Math.cos(a) * k, (o.up ?? 2) * (0.6 + Math.random() * 0.7), Math.sin(a) * k), g: o.g ?? 5, life: l, max: l, s: (o.s ?? 0.09) * (0.6 + Math.random() * 0.8), spin: Math.random() * 9 }); c.set(o.col[Math.floor(Math.random() * o.col.length)]); (this.pd[this.pd.length - 1] as any).c = c.clone(); } }
@@ -214,8 +237,26 @@ c=mix(c,far,smoothstep(45.,130.,L));gl_FragColor=vec4(c,1.);
   }
   async sink(id: number) { const o = this.tiles.get(id); if (!o) return; this.shake = 0.1; this.stream(1800, 0.03, () => this.puff(o.g.position.clone().setY(0.2), { n: 3, col: ['#ffffff', this.look.sea[2]], spread: 1.7, up: 2, s: 0.12 })); await this.tw(1900, (t) => { o.g.position.y = -3 * ease(t); o.g.rotation.z = 0.12 * t; }); this.shake = 0; await this.wait(700); }
   async rise(id: number) { const o = this.tiles.get(id); if (!o) return; this.shake = 0.1; this.stream(1800, 0.03, () => this.puff(o.g.position.clone().setY(0.2), { n: 3, col: ['#ffffff', this.look.sea[2], this.look.sand], spread: 1.7, up: 2.2, s: 0.12 })); await this.tw(1900, (t) => { o.g.position.y = -3 * (1 - out(t)); }); o.g.position.y = 0; this.shake = 0; await this.wait(700); }
-  /** Slides land. The caller then syncs the new state. */
-  async drift(ids: number[], dir: number, ms = 3000, rough = true, steps = 1) { const os = ids.map((i) => this.tiles.get(i)!).filter(Boolean), d = px(NB[dir][0], NB[dir][1]).multiplyScalar(steps), p0 = os.map((o) => o.g.position.clone()), set = new Set(ids); this.ride(ids); let n = 0; if (rough) this.shake = 0.14; this.stream(ms, 0.03, () => { const o = os[Math.floor(Math.random() * os.length)]; if (o) this.puff(o.g.position.clone().setY(0.2), { n: 2, col: ['#ffffff', this.look.sea[2], rough ? '#b8a08a' : '#ffffff'], spread: 1.8, up: 1.6, s: 0.12 }); }); await this.tw(ms, (t) => { const s = ease(t); os.forEach((o, i) => { o.g.position.copy(p0[i]).addScaledVector(d, s); if (rough) o.g.position.y = Math.sin(t * 40 + i) * 0.03 * (1 - t); else o.g.position.y = Math.sin(t * 6.3) * 0.1; }); if (++n % 4 === 0) this.bakeSea({ ids: set, d }); }); this.shake = 0; os.forEach((o) => (o.sig = '')); }
+  /** The glowing crack fades once the land has broken along it. */
+  fadeWarn(ms = 500) { const w = this.warnMesh; if (!w) return; this.warnMesh = null; void this.tw(ms, (t) => w.children.forEach((c: any) => (c.material.opacity = c.userData.op * (1 - t)))).then(() => toss(w)); }
+  /** Numbers of fishing spots hide while land sails over them. */
+  shy(moving: TO[]) { for (const o of this.tiles.values()) if (o.tag && isWater(o.t.t)) o.tag.visible = !moving.some((m) => m !== o && Math.hypot(m.g.position.x - o.g.position.x, m.g.position.z - o.g.position.z) < 3); }
+  /** Middle points of all land that is not part of a moving piece. */
+  others(ids: Set<number>): XZ[] { return [...this.tiles.values()].filter((o) => !ids.has(o.t.id) && !isWater(o.t.t)).map((o) => [o.g.position.x, o.g.position.z]); }
+  /** Slides land along open water. If other land is close by, it steps aside first, so nothing ever passes over anything. */
+  async drift(ids: number[], dir: number, ms = 3000, rough = true, steps = 1) {
+    const os = ids.map((i) => this.tiles.get(i)!).filter(Boolean), d = px(NB[dir][0], NB[dir][1]).multiplyScalar(steps), set = new Set(ids), p0 = os.map((o) => o.g.position.clone()), way: XZ[] = [[0, 0], ...wayAlong(p0.map((p): XZ => [p.x, p.z]), this.others(set), [d.x, d.z])], len = way.slice(1).map((w, i) => Math.hypot(w[0] - way[i][0], w[1] - way[i][1])), all = len.reduce((a, b) => a + b, 0) || 1; this.ride(ids); this.fadeWarn(); let n = 0; if (rough) this.shake = 0.14; const at = V3();
+    this.stream(ms, 0.03, () => { const o = os[Math.floor(Math.random() * os.length)]; if (o) this.puff(o.g.position.clone().setY(0.2), { n: 2, col: ['#ffffff', this.look.sea[2], rough ? '#b8a08a' : '#ffffff'], spread: 1.8, up: 1.6, s: 0.12 }); });
+    await this.tw(ms, (t) => { let l = ease(t) * all, i = 0; while (i < len.length - 1 && l > len[i]) l -= len[i++]; const k = len[i] ? Math.min(1, l / len[i]) : 1; at.set(way[i][0] + (way[i + 1][0] - way[i][0]) * k, 0, way[i][1] + (way[i + 1][1] - way[i][1]) * k); if (t >= 1) at.set(d.x, 0, d.z); os.forEach((o, j) => { o.g.position.copy(p0[j]).add(at); o.g.position.y = rough ? Math.sin(t * 40 + j) * 0.03 * (1 - t) : Math.sin(t * 6.3) * 0.1; }); if (++n % 4 === 0) { this.bakeSea(); this.shy(os); } }); this.shake = 0; this.shy([]); os.forEach((o) => (o.sig = ''));
+  }
+  /** Shows whose piece just appeared: two rings in their colour and their name above it. */
+  async ring(id: string, color: string, name = '') {
+    const p = this.spot(id), g = new T.Group(); g.position.copy(p).setY(Math.max(p.y, 0.2) + 0.12); const rs = [0, 1].map(() => { const m = new T.Mesh(new T.RingGeometry(0.8, 1, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color, transparent: true, depthTest: false, fog: false, toneMapped: false })); m.renderOrder = 7; g.add(m); return m; });
+    if (name) { const w = 40 + name.length * 27, s = new T.Sprite(new T.SpriteMaterial({ map: canvas('nm' + name + color, w, 72, (x) => { x.beginPath(); x.roundRect(2, 2, w - 4, 68, 30); x.fillStyle = '#062a2f'; x.fill(); x.lineWidth = 6; x.strokeStyle = color; x.stroke(); x.fillStyle = '#ffffff'; x.font = '800 42px "Alegreya Sans",sans-serif'; x.textAlign = 'center'; x.fillText(name, w / 2, 50); }), depthTest: false, fog: false, toneMapped: false, transparent: true })); s.center.set(0.5, 0); s.position.y = 1.7; s.renderOrder = 9; s.scale.set((w / 72) * 0.74, 0.74, 1); g.add(s); }
+    this.sc.add(g); await this.tw(1900, (t) => { rs.forEach((m, i) => { const k = (t * 1.6 + i * 0.5) % 1; m.scale.setScalar(0.35 + k * 1.5); (m.material as any).opacity = (1 - k) * Math.min(1, (1 - t) * 5); }); for (const c of g.children) if ((c as any).isSprite) (c as any).material.opacity = Math.min(1, t * 8, (1 - t) * 6); }); toss(g);
+  }
+  /** All settlements and trails spring up, one after the other. */
+  popAll() { const ms = [...this.roads.values(), ...this.builds.values()].map((o) => ({ m: o.m, s: o.m.scale.x })); if (!ms.length) return Promise.resolve(); return this.tw(1500, (t) => ms.forEach((x, i) => { const k = Math.max(0, Math.min(1, (t - (i / ms.length) * 0.65) / 0.35)); x.m.scale.setScalar(k ? Math.max(0.01, x.s * back(k)) : 0.01); })); }
   async moveBeast(i: number, k: string, to: number) { const b = this.beasts.get(i + k) as any, o = this.tiles.get(to); if (!b || !o) return; const w: T.Group = b.wrap; w.visible = true; const a = w.getWorldPosition(V3()), e = o.g.position.clone().add(V3(0.66, isWater(o.t.t) ? 0.05 : o.y + 0.02, 0.5)); this.sc.add(w); const sea = isWater(o.t.t); if (sea) { await this.tw(500, (t) => w.position.set(a.x, a.y - 3 * t, a.z)); this.seaU.boil.value.set(e.x, e.z, 0); this.stream(1300, 0.03, () => this.puff(e.clone().setY(0.1), { n: 3, col: ['#ffffff', this.look.sea[2]], spread: 1.4, up: 2.6, s: 0.12 })); await this.tw(1300, (t) => { this.seaU.boil.value.z = Math.sin(t * 3.14); w.position.set(e.x, e.y - 3.2 * (1 - out(t)), e.z); }); this.seaU.boil.value.z = 0; } else { w.position.copy(a); await this.tw(1100, (t) => { const s = ease(t); w.position.lerpVectors(a, e, s); w.position.y = T.MathUtils.lerp(a.y, e.y, s) + Math.sin(s * 3.14) * 3; w.rotation.y = s * 6.283; }); w.rotation.y = 0; this.puff(e, { n: 22, col: ['#d8c8a8', '#a89878'], out: 2.4, up: 1.8, s: 0.14 }); this.shake = 0.1; await this.wait(150); this.shake = 0; } b.tile = to; o.g.add(w); this.seat(w, o); }
   async roar(i: number, k: string) { const b = this.beasts.get(i + k) as any; if (!b) return; const w: T.Group = b.wrap, s = w.scale.x; await this.tw(700, (t) => w.scale.setScalar(s * (1 + 0.4 * Math.sin(t * 3.14)))); w.scale.setScalar(s); }
   async flee(i: number, k: string) { const b = this.beasts.get(i + k) as any; if (!b) return; const w: T.Group = b.wrap, y = w.position.y; const p = w.getWorldPosition(V3()); this.puff(p.setY(p.y + 0.5), { n: 40, col: ['#ffd45a', '#ff8a3a', '#ffffff'], out: 3, up: 3, s: 0.13 }); await this.tw(1200, (t) => { w.position.y = y + t * t * 6; w.rotation.y = t * 12; w.scale.setScalar(1.12 * (1 - t * 0.9)); }); w.visible = false; w.position.y = y; w.rotation.y = 0; w.scale.setScalar(1.12); }

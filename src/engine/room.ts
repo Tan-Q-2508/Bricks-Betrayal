@@ -134,3 +134,5 @@ export function shared(r: Room, now: number, since: number) {
 }
 export const personal = (r: Room, name: string, since: number) => (r.game ? privateGame(r.game, seatOf(r, name), since) : { i: -1, ev: [] });
 export const lastEvent = (r: Room) => (r.game ? r.game.nextId - 1 : 0);
+/** Drops the board pictures that only the next message needed, so they are never saved. */
+export const trim = (r: Room) => { for (const e of r.game?.ev ?? []) if (e.snap) delete e.snap; };

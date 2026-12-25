@@ -9,7 +9,7 @@ import { RuleError, type Build, type Creature, type Game, type Hand, type Intent
 const fail = (m: string): never => { throw new RuleError(m); };
 const need: (c: any, m: string) => asserts c = (c, m) => { if (!c) fail(m); };
 export const ev = (g: Game, k: string, d: Record<string, any> = {}) => { g.ev.push({ id: g.nextId++, k, ...d }); g.cine += (SHOW[k] ?? 0) * PACE[g.set.pace]; if (g.ev.length > 160) g.ev.splice(0, g.ev.length - 160); };
-export const graph = (g: Game): Graph => graphFor(`${g.id}:${g.layoutV}`, g.tiles);
+export const graph = (g: Game): Graph => graphFor(g.layoutV, g.tiles);
 export const tw = (g: Game, t: string) => mapById(g.map)!.twists.includes(t);
 export const T = (g: Game, id: number) => graph(g).tile.get(id)!;
 const touchLayout = (g: Game) => { g.layoutV++; };
@@ -225,6 +225,7 @@ export const stealRandom = (g: Game, from: number, to: number): number => { cons
 const loseRandom = (g: Game, p: number, set = [...BASIC, GLIM], toCairn = true): number => { const h = g.players[p].hand, n = set.reduce((a, i) => a + h[i], 0); if (!n) return -1; let x = randInt(g, n); for (const i of set) if ((x -= h[i]) < 0) { h[i]--; if (toCairn) g.cairn[i]++; return i; } return -1; };
 
 /* ------------------------------------------------------------------ setup */
+export const GOAL = [7, 13];
 export interface Seat { name: string; color: number; bot: boolean; team: number }
 export function newGame(id: string, seed: number, set: Settings, seats: Seat[]): Game {
   const m = mapById(set.map)!; const s = { rng: seed | 0 }; const { tiles, harbours } = dealMap(m, set.reshuffle ? 1 + randInt(s, 3) : 0);
@@ -241,7 +242,9 @@ export function newGame(id: string, seed: number, set: Settings, seats: Seat[]):
     const by = new Map<number, Player[]>(); g.players.forEach((P) => by.set(P.team, [...(by.get(P.team) ?? []), P])); const out: Player[] = []; const gs = [...by.values()]; for (let i = 0; out.length < nP; i++) for (const t of gs) if (t[i]) out.push(t[i]); g.players = out;
   }
   if (set.fog && !m.twists.includes('fog')) shuffle(g, g.tiles.filter((t) => 'WCSGMU'.includes(t.t))).slice(0, Math.round(m.land * 0.38)).forEach((t) => (t.fog = true));
-  if (isIsland(g)) { g.goal = Math.round(nP * 5.5 + 2); g.ruinMax = 9 + nP; if (set.mode === 'betrayer') g.traitor = randInt(g, nP); }
+  const hid = g.tiles.filter((t) => t.fog); // deal hidden land afresh, so nobody can look it up
+  for (let i = 0; i < 12 && hid.length; i++) { const x = shuffle(g, hid.map((t) => [t.t, t.n] as const)); hid.forEach((t, k) => { [t.t, t.n] = x[k]; }); if (!hid.some((t) => pips(t.n) === 5 && near(g, t).some((o) => pips(o.n) === 5 && o.n))) break; }
+  if (isIsland(g)) { g.goal = Math.round(nP * (GOAL[0] - (nP < 3 ? 2 : nP < 4 ? 0.5 : 0)) + 2); g.ruinMax = GOAL[1] + (nP < 3 ? 6 : 0) + (set.mode === 'betrayer' ? 1 : 0); if (set.mode === 'betrayer') g.traitor = randInt(g, nP); }
   if (set.creatures !== 'off') {
     const R = REALMS[m.realm], helpers = shuffle(g, [...R.helpers]), men = shuffle(g, [...R.beasts]), nm = set.creatures === 'helpers' ? 0 : Math.min(men.length, (nP <= 4 ? 1 : nP <= 6 ? 2 : 3) + (set.creatures === 'many' ? 1 : 0)), nh = Math.min(helpers.length, set.creatures === 'many' || nP > 6 || set.creatures === 'helpers' ? 2 : 1);
     for (const k of [...men.slice(0, nm), ...helpers.slice(0, nh)]) { const d = BEASTS[k], c = g.tiles.filter((t) => !t.fog && !t.mark && d.on.includes(t.t) && !g.creatures.some((x) => x.tile === t.id)); const poor = d.helper ? c : c.sort((a, b) => pips(a.n) - pips(b.n)).slice(0, Math.max(3, c.length >> 1)); if (poor.length) g.creatures.push({ k, tile: pick(g, poor).id, helper: !!d.helper, sleep: d.helper ? 0 : 1, paid: [] }); }
@@ -276,7 +279,7 @@ function placeSetup(g: Game, p: number, a: Intent) {
 const FAVOUR = 'WCSGFM';
 function nextTurn(g: Game) {
   if (g.phase === 'over') return; g.offers = []; g.usedCard = false; g.doubled = -1; g.acted = false; g.pend = []; g.turnNo++;
-  if (g.turn + 1 >= g.players.length || g.turn < 0) { if (g.final >= 0) return finishByScore(g); if (g.round > 0) endRound(g); if ((g.phase as string) === 'over') return; g.turn = 0; startRound(g); if ((g.phase as string) === 'over') return; } else g.turn++;
+  if (g.turn + 1 >= g.players.length || g.turn < 0) { if (g.final >= 0) return finishByScore(g); if (g.round > 0) endRound(g); if ((g.phase as string) === 'over') return; g.turn = 0; startRound(g); if ((g.phase as string) === 'over') return; } else { g.turn++; if (g.turn === halfRound(g) && g.round > 1) { const a = g.nextSky; g.lastSky = g.sky; g.sky = ''; g.skyTiles = []; ev(g, 'half', {}); skyFalls(g, a); } }
   g.phase = 'roll'; ev(g, 'turn', { p: g.turn });
 }
 function endRound(g: Game) {
@@ -286,7 +289,7 @@ function endRound(g: Game) {
   }
   g.pacts = g.pacts.filter((x) => x.on);
   for (const t of g.tiles) if (t.hole && t.hole <= g.round) { t.hole = 0; const old = t.t; t.t = pick(g, [...'WCSGM'].filter((c) => c !== old)); t.off = undefined; touchLayout(g); ev(g, 'restore', { tile: t.id, t: t.t }); }
-  if (isIsland(g)) { let r = 0; if (ACTS[g.sky] && !ACTS[g.sky].good) r++; if (g.creatures.some((c) => !c.helper && awake(g, c)) && g.round % 2 === 0) r++; r += g.whisper; if (r) { g.ruin = Math.min(g.ruinMax, g.ruin + r); ev(g, 'ruin', { n: r, now: g.ruin }); } g.whisper = 0; }
+  if (isIsland(g)) { const r = (g.creatures.some((c) => !c.helper && awake(g, c)) ? ruinStep(g) : 0) + g.whisper; if (r) ruinUp(g, r); g.whisper = 0; }
 }
 function startRound(g: Game) {
   g.round++; g.lastSky = g.sky; const act = g.nextSky; g.sky = ''; g.skyTiles = []; g.sign = ''; ev(g, 'round', { n: g.round });
@@ -306,11 +309,18 @@ function startRound(g: Game) {
   for (const c of g.creatures) if (c.helper && ['gift', 'giftfood'].includes(BEASTS[c.k].fx)) { const got: Record<number, Hand> = {}; for (const p of ownersAt(g, c.tile)) { got[p] = one(BEASTS[c.k].fx === 'gift' ? drawBasic(g) : pick(g, FOODS)); gain(g.players[p], got[p]); } if (Object.keys(got).length) ev(g, 'helper', { c: c.k, got }); }
   g.witch = pick(g, near(g, T(g, g.witch) ?? g.tiles[0]).filter((t) => isLand(t.t) && !t.fog).concat(g.tiles.filter((t) => 'WGM'.includes(t.t) && !t.fog).slice(0, 1))).id;
   if (g.warn && R > 1) { const w = g.warn; g.warn = null; if (movePlate(g, w.plate, w.dir)) { g.drifts++; } }
-  if (R > 1 && act) strike(g, act); else if (R > 1 && g.set.acts !== 'off' && !g.sky) ev(g, 'quiet', {});
-  g.nextSky = planSky(g);
+  skyFalls(g, act);
   if (!g.warn && g.set.drift) { const pls = [...new Set(g.tiles.map((t) => t.plate).filter(Boolean))]; if (pls.length && !tw(g, 'turtle')) { const due = tw(g, 'rift') ? R === 3 || R === 7 : g.set.acts !== 'off' && !g.drifts && R >= 4 && rand(g) < 0.05; if (due) { const pl = pls[g.drifts % pls.length], d = shuffle(g, [0, 1, 2, 3, 4, 5]).find((x) => plateFree(g, pl, x)); if (d !== undefined) { g.warn = { plate: pl, dir: d }; ev(g, 'driftwarn', { plate: pl, dir: d, tiles: g.tiles.filter((t) => t.plate === pl).map((t) => t.id) }); } } } }
 }
 const touches = (g: Game, p: number, tile: number) => { const t = T(g, tile), o = occ(g), G = graph(g); for (let c = 0; c < 6; c++) { const v = vid(t.q, t.r, c); if (o.b.get(v)?.p === p || G.v.get(v)!.edges.some((e) => o.r.get(e) === p)) return true; } return false; };
+/** With seven or more players a round is long, so the sky turns twice in it. */
+export const halfRound = (g: Game) => (g.players.length >= 7 && !isBlitz(g) ? Math.ceil(g.players.length / 2) : -1);
+function skyFalls(g: Game, act: string) {
+  if (g.round > 1 && act) { strike(g, act); if (isIsland(g) && !ACTS[act].good) ruinUp(g, ruinStep(g)); } else if (g.round > 1 && g.set.acts !== 'off' && !g.sky) ev(g, 'quiet', {});
+  g.nextSky = planSky(g);
+}
+const ruinStep = (g: Game) => (g.players.length < 5 ? 1 : g.players.length < 8 ? 2 : 3);
+const ruinUp = (g: Game, n: number) => { g.ruin = Math.min(g.ruinMax, g.ruin + n); ev(g, 'ruin', { n, now: g.ruin }); };
 function planSky(g: Game): string {
   if (g.set.acts === 'off') return ''; const odds = isIsland(g) ? 0.75 : ACT_ODDS[g.set.acts]; if (rand(g) > odds) return '';
   const R = REALMS[g.realm].acts, on = new Set(g.tiles.filter((t) => !t.fog).map((t) => t.t));
@@ -402,6 +412,7 @@ function doRoll(g: Game, p: number, forced?: number) {
   if (tw(g, 'karma') && a === b && !isBlitz(g)) { const lo = g.players.map((P, i) => [sum(P.hand), i]).filter((x) => x[1] !== p).sort((x, y) => x[0] - y[0])[0]?.[1]; const o: Record<number, Hand> = {}; for (const i of [p, lo]) if (i !== undefined && i >= 0) { o[i] = one(drawBasic(g)); gain(g.players[i], o[i]); } ev(g, 'karma', { got: o }); }
   spreadFire(g);
   if (n === 7) {
+    if (isIsland(g)) ruinUp(g, g.players.length > 5 ? 2 : 1);
     if (tw(g, 'heart')) { const ps = g.players.map((_, i) => i).filter((i) => mine(g, i).some((x) => tilesAt(g, vOf(g, x)).some((t) => t.t === 'U' && !t.fog))); ps.forEach((i) => g.players[i].hand[GLIM]++); if (ps.length) ev(g, 'heart', { ps }); }
     for (let i = 0; i < g.players.length; i++) { const h = sum(g.players[i].hand), lim = g.set.handLimit + 2 * mine(g, i).filter((x) => x.lv === 3).length; if (h > lim) { const m = Math.floor(h / 3); if (isBlitz(g)) { const l = none(); for (let k = 0; k < m; k++) l[loseRandom(g, i)]++; ev(g, 'tithe', { p: i, n: m }); } else g.pend.push({ k: 'tithe', p: i, n: m }); } }
     if (isBlitz(g)) { const m = g.creatures.filter((c) => !c.helper && awake(g, c)); if (m.length) roam(g, pick(g, m), false); } else if (legalStir(g, p).length) g.pend.push({ k: 'stir', p });
@@ -414,10 +425,18 @@ export const wellCost = (g: Game, p: number) => (byWitch(g, p) ? 2 : 3);
 function drawCard(g: Game, fam: string, not = ''): string { return weighted(g, Object.entries(CARDS).filter(([k, c]) => c.fam === fam && k !== not && !(k === 'turncoat' && !g.set.pacts) && !(c.secret && isIsland(g)) && !(k === 'whistle' && !g.creatures.length)).map(([k, c]) => [k, c.w])); }
 
 /* ------------------------------------------------------------------ intents */
-export function act(g: Game, p: number, a: Intent) {
+const NUMS = ['c', 'tile', 'tile2', 'victim', 'res', 'res2', 'get', 'to', 'id', 'p', 'n', 'i', 'pact'], STRS = ['a', 'v', 'e', 'k', 'how'], FLAGS = ['yes', 'calm', 'counter'], HANDS = ['want', 'pay', 'cards'];
+/** Intents come from the network: keep only known fields of the right type. */
+function clean(x: Intent): Intent {
+  const o: Intent = { a: '' };
+  for (const k of NUMS) if (Number.isInteger(x[k]) && x[k] >= 0) o[k] = x[k]; for (const k of STRS) if (typeof x[k] === 'string' && x[k].length < 40) o[k] = x[k]; for (const k of FLAGS) o[k] = x[k] === true; for (const k of HANDS) if (okHand(x[k])) o[k] = x[k];
+  if (okHand(x.give) || (Number.isInteger(x.give) && (x.give as number) >= 0)) o.give = x.give; return o;
+}
+export function act(g: Game, p: number, raw: Intent) {
+  const a = clean(raw);
   need(g.phase !== 'over', 'The game is over'); const P = g.players[p]; need(P, 'You are watching');
   if (g.phase === 'setup') { placeSetup(g, p, a); settle(g); return; }
-  const h = HANDLERS[a.a]; need(h, 'Unknown move'); h(g, p, a, P); settle(g);
+  const h = Object.hasOwn(HANDLERS, a.a) ? HANDLERS[a.a] : fail('Unknown move'); h(g, p, a, P); settle(g);
 }
 const turnOnly = (g: Game, p: number) => need(isBlitz(g) || p === g.turn, "It's not your turn");
 const active = (g: Game, p: number) => { need(g.phase === 'main', 'Roll first'); need(!g.pend.some((x) => x.p === p), 'Finish your choice first'); need(canAct(g, p), g.pend.length ? 'Waiting for others to choose' : "It's not your turn"); };
@@ -451,13 +470,13 @@ const HANDLERS: Record<string, H> = {
   counter(g, p, a) { const o = g.offers.find((x) => x.id === a.id); need(o && o.from !== p, 'That offer is gone'); canTrade(g, p); need(okHand(a.give) && okHand(a.want) && sum(a.give) && sum(a.want), 'Pick cards on both sides'); need(a.give.every((n: number, i: number) => g.players[p].hand[i] >= n), "You don't have those cards"); o!.counter[p] = { give: a.give, want: a.want }; o!.ans[p] = 'no'; },
   take(g, p, a) { const o = g.offers.find((x) => x.id === a.id && x.from === p); need(o, 'That offer is gone'); canTrade(g, p); need(!g.pend.length, 'Finish the choice first'); if (a.counter) { const c = o!.counter[a.p]; need(c, 'That counter-offer is gone'); o!.give = c!.want; o!.want = c!.give; } else need(o!.ans[a.p] === 'yes', "They haven't agreed"); swap(g, o!, a.p); },
   cancel(g, p, a) { g.offers = g.offers.filter((o) => !(o.id === a.id && o.from === p)); },
-  gift(g, p, a, P) { active(g, p); need(isTeams(g) && ally(g, p, a.to) && a.to !== p, 'Only to allies'); need(okHand(a.give) && sum(a.give), 'Pick cards'); payOut(P, a.give); gain(g.players[a.to], a.give); ev(g, 'gift', { p: a.to, from: p, n: sum(a.give), why: 'ally' }); },
+  gift(g, p, a, P) { active(g, p); need(isTeams(g) && g.players[a.to] && ally(g, p, a.to) && a.to !== p, 'Only to allies'); need(okHand(a.give) && sum(a.give), 'Pick cards'); payOut(P, a.give); gain(g.players[a.to], a.give); ev(g, 'gift', { p: a.to, from: p, n: sum(a.give), why: 'ally' }); },
   // ---- the Well
   well(g, p, a, P) { active(g, p); need(okHand(a.pay, 1) && sum(a.pay) === wellCost(g, p), `Choose ${wellCost(g, p)} different cards`); payOut(P, a.pay); P.st.well++; if (a.calm && isIsland(g)) { g.ruin = Math.max(0, g.ruin - 1); ev(g, 'calm', { p, now: g.ruin }); return; } const f = a.pay[GLIM] ? 'hex' : FOODS.reduce((n, i) => n + a.pay[i], 0) * 2 >= sum(a.pay) ? 'hearth' : 'craft', x = drawCard(g, f), y = drawCard(g, f, x); g.pend.push({ k: 'wellpick', p, opts: [x, y] }); ev(g, 'well', { p, fam: f }); },
   wellpick(g, p, a, P) { const x = g.pend.find((y) => y.k === 'wellpick' && y.p === p) as any; need(x && x.opts[a.i], 'Pick a card'); P.cards.push({ id: g.nextId++, k: x.opts[a.i], turn: g.turnNo }); g.pend.splice(g.pend.indexOf(x), 1); },
   play(g, p, a, P) { playCard(g, p, a, P); },
   // ---- pacts
-  pact(g, p, a, P) { need(g.set.pacts && !isTeams(g), 'Pacts are switched off'); need(PACTS[a.k] && g.players[a.to] && a.to !== p, 'Pick a player'); need(!g.pacts.some((x) => x.k === a.k && ((x.a === p && x.b === a.to) || (x.a === a.to && x.b === p))), 'You already have that pact'); need(g.pacts.filter((x) => !x.on && x.a === p).length < 3, 'You have too many open pact offers'); const z = none(), give = okHand(a.give) ? a.give : z, want = okHand(a.want) ? a.want : z; if (a.k === 'loan') need(sum(give) >= 1 && sum(give) <= 5, 'Lend between 1 and 5 cards'); need(give.every((n: number, i: number) => P.hand[i] >= n), "You don't have those cards"); g.pacts.push({ id: g.nextId++, k: a.k, a: p, b: a.to, give, want: a.k === 'loan' ? z : want, until: 0, on: false }); },
+  pact(g, p, a, P) { need(g.set.pacts && !isTeams(g), 'Pacts are switched off'); need(Object.hasOwn(PACTS, String(a.k)) && Number.isInteger(a.to) && g.players[a.to] && a.to !== p, 'Pick a player'); need(!g.pacts.some((x) => x.k === a.k && ((x.a === p && x.b === a.to) || (x.a === a.to && x.b === p))), 'You already have that pact'); need(g.pacts.filter((x) => !x.on && x.a === p).length < 3, 'You have too many open pact offers'); const z = none(), give = okHand(a.give) ? a.give : z, want = okHand(a.want) ? a.want : z; if (a.k === 'loan') need(sum(give) >= 1 && sum(give) <= 5, 'Lend between 1 and 5 cards'); need(give.every((n: number, i: number) => P.hand[i] >= n), "You don't have those cards"); g.pacts.push({ id: g.nextId++, k: a.k, a: p, b: a.to, give, want: a.k === 'loan' ? z : want, until: 0, on: false }); },
   pactyes(g, p, a) { const x = g.pacts.find((y) => y.id === a.id && !y.on); need(x && x.b === p, 'That offer is gone'); const A = g.players[x!.a], B = g.players[p]; need(x!.give.every((n, i) => A.hand[i] >= n) && x!.want.every((n, i) => B.hand[i] >= n), 'Someone is missing the cards'); payOut(A, x!.give); payOut(B, x!.want); gain(B, x!.give); gain(A, x!.want); x!.on = true; x!.until = g.round + PACTS[x!.k].rounds; ev(g, 'pact', { a: x!.a, b: p, pact: x!.k, give: x!.give, want: x!.want }); },
   pactno(g, p, a) { g.pacts = g.pacts.filter((x) => !(x.id === a.id && !x.on && (x.b === p || x.a === p))); },
   betray(g, p, a) { const x = g.pacts.find((y) => y.id === a.id && y.on); need(x && (x.a === p || x.b === p), 'No such pact'); need(!(x!.k === 'loan' && x!.a === p), 'You are the one who is owed'); breakPact(g, p, x!, false); },

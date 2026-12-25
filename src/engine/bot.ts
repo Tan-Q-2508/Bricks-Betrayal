@@ -1,6 +1,5 @@
 // Practice players, and the autopilot that keeps a game moving when someone drops out.
 import { BASIC, BEASTS, CARDS, COST, FOODS, GLIM, MATS, TRES, none, pips, sum, type Cost } from './defs';
-import { graphFor } from './hex';
 import { pick, rand, shuffle } from './rng';
 import * as G from './game';
 import type { Game, Hand, Intent, Offer } from './types';
@@ -81,7 +80,7 @@ export function botMove(g: Game, p: number): Intent | null {
   const pc = g.pacts.find((x) => !x.on && x.b === p); if (pc) { const ok = pc.k !== 'loan' || sum(pc.give) >= 2, can = pc.want.every((n, i) => P.hand[i] >= n) && pc.give.every((n, i) => g.players[pc.a].hand[i] >= n); return { a: ok && can && G.publicRenown(g, pc.a) < G.target(g) - 2 ? 'pactyes' : 'pactno', id: pc.id }; }
   if (p === g.turn && g.phase === 'roll' && !G.isBlitz(g)) { const c = P.cards.find((x) => x.k === 'bones' && x.turn < g.turnNo); if (c && !g.usedCard) { let b = 8, w = -1; for (const n of [4, 5, 6, 8, 9, 10]) { const s = G.mine(g, p).reduce((a, x) => a + G.tilesAt(g, G.vOf(g, x)).filter((t) => t.n === n).length * Math.min(2, x.lv), 0); if (s > w) { w = s; b = n; } } return { a: 'play', id: c.id, n: b }; } return { a: 'roll' }; }
   if (!G.canAct(g, p)) return null;
-  const mine = G.offerDone(g, p); if (mine) return mine;
+  const mine = G.offerDone(g, p); if (mine) return mine; if (g.offers.some((o) => o.from === p)) return null; // wait for answers
   const m = mainMove(g, p); if (m) return m; return p === g.turn && !G.isBlitz(g) && !g.pend.length ? { a: 'end' } : null;
 }
 function mainMove(g: Game, p: number): Intent | null {
@@ -123,4 +122,3 @@ function cardMove(g: Game, p: number, k: string): Record<string, any> | null {
     default: return null;
   }
 }
-void graphFor;

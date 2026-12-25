@@ -48,15 +48,11 @@ export function buildGraph(tiles: Tile[]): Graph {
   return { v, e, at, tile };
 }
 
-const cache = new Map<string, Graph>();
-/** Graph for a layout. `key` must change whenever tile positions or terrain change. */
-export function graphFor(key: string, tiles: Tile[]): Graph {
-  let g = cache.get(key);
-  if (!g) {
-    g = buildGraph(tiles);
-    if (cache.size > 24) cache.delete(cache.keys().next().value!);
-    cache.set(key, g);
-  }
-  return g;
+const cache = new WeakMap<Tile[], { v: number; g: Graph }>();
+/** Graph for a layout. Tied to this exact tile list, and rebuilt whenever `version` moves on. */
+export function graphFor(version: number, tiles: Tile[]): Graph {
+  let c = cache.get(tiles);
+  if (!c || c.v !== version) cache.set(tiles, (c = { v: version, g: buildGraph(tiles) }));
+  return c.g;
 }
 export const other = (e: Edge, v: string) => (e.a === v ? e.b : e.a);

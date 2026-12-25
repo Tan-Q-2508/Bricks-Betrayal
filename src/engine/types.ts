@@ -47,6 +47,8 @@ export type Pending =
   | { k: 'fate'; p: number; opts: [number, number][] }
   | { k: 'law'; p: number; opts: string[] }
   | { k: 'bid'; p: number };
+/** A movement of the land, planned a round ahead. Players only learn where it will happen, not what. */
+export interface Shift { kind: 'drift' | 'crash' | 'spin' | 'rise' | 'sink'; tiles: number[]; dir: number; n: number; at: [number, number] }
 export interface GEvent { id: number; k: string; only?: number[]; [x: string]: any }
 
 export interface Game {
@@ -57,8 +59,8 @@ export interface Game {
   setup: { order: number[]; i: number; step: 'camp' | 'road'; last: string } | null;
   pend: Pending[]; offers: Offer[]; pacts: Pact[]; nextId: number;
   dice: [number, number]; deck: number[]; usedCard: boolean; doubled: number; acted: boolean; oneToTwo: number[];
-  sky: string; skyTiles: number[]; nextSky: string; lastSky: string; sign: string; drifts: number; warn: { plate: number; dir: number; crash: boolean } | null;
-  tide: 'low' | 'high' | ''; isNight: boolean; wind: number; turtle: Record<number, { dir: number; out: boolean }>;
+  sky: string; skyTiles: number[]; nextSky: string; lastSky: string; sign: string; drifts: number; warn: Shift | null; shiftAt: number; lastShift: string;
+  tide: 'low' | 'high' | ''; isNight: boolean; wind: number; turtle: Record<number, { q: number; r: number }>;
   titles: { k: string; p: number; n: number }[]; cairn: Hand;
   final: number; winner: number[]; reason: string;
   ruin: number; ruinMax: number; goal: number; traitor: number; exposed: boolean; whisper: number; accuse: { by: number; who: number; votes: Record<number, boolean> } | null; accused: number[];

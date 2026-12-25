@@ -43,6 +43,7 @@ export class Room extends DurableObject<Env> {
     if (m.t !== 'join') { if (!att) return; if (seq && seq <= c.seq) return; if (seq) c.seq = seq; }
     try {
       if (m.t === 'join') { if (att) return; this.join(ws, m, now); return; }
+      if (m.t === 'doing') { const k = String(m.k ?? ''); if (/^[a-z]{0,10}$/.test(k)) for (const w of this.ctx.getWebSockets()) if (w !== ws && w.deserializeAttachment()) this.say(w, { t: 'doing', name: att!.name, k }); return; } // nothing to save, just a hint for the others
       const swept = this.sweep(now, ws);
       if (m.t === 'act') R.play(r, att!.name, m.i, now); else if (m.t === 'lobby') { const kicked = m.do === 'kick' ? String(m.name) : ''; R.lobby(r, att!.name, m, now); if (kicked && !R.find(r, kicked)) this.shut(kicked, CLOSE.closed); } else if (m.t === 'leave') { this.shut(att!.name, CLOSE.gone); R.leave(r, att!.name, now); } else if (!swept) return;
       this.commit(); this.send(); this.say(ws, { t: 'ok', n: seq });

@@ -11,7 +11,7 @@ const N = Number(process.argv[2] ?? 288), seed0 = Number(process.argv[3] ?? 1), 
 export function check(g: Game) {
   g.players.forEach((P, i) => { if (P.hand.some((n) => n < 0 || !Number.isInteger(n))) throw new Error('bad hand ' + i + JSON.stringify(P.hand)); });
   const gr = G.graph(g), s = new Set<string>(), e = new Set<string>(); for (const b of g.builds) { const v = G.vOf(g, b); if (!gr.v.has(v) || s.has(v)) throw new Error('bad build ' + v); s.add(v); }
-  for (const r of g.roads) { const k = G.eOf(g, r); const E = gr.e.get(k); if (!E || e.has(k)) throw new Error('bad road ' + k); if (!(E.trail || E.lane)) throw new Error('road nowhere'); e.add(k); }
+  for (const r of g.roads) { const k = G.eOf(g, r); const E = gr.e.get(k); if (!E || e.has(k)) throw new Error('bad road ' + k); if (!(E.trail || E.lane)) throw new Error(`road nowhere on ${g.map} round ${g.round}: ${JSON.stringify(r)} tiles ${JSON.stringify(E.tiles.map((t) => gr.tile.get(t.id)))} after ${JSON.stringify(g.ev.slice(-6)).slice(0, 1500)}`); e.add(k); }
   const at = new Set(g.tiles.map((t) => t.q + ',' + t.r)); if (at.size !== g.tiles.length) throw new Error('tiles overlap'); for (const c of g.creatures) if (!gr.tile.has(c.tile)) throw new Error('creature lost');
 }
 export function play(g: Game, maxRounds = 60): number {

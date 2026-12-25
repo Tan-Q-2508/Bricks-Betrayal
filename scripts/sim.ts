@@ -1,11 +1,13 @@
 // Plays many whole games with practice players, checks the rules hold, and prints balance numbers. npm run sim -- [games] [seed]
 import { DEFAULTS, sum } from '../src/engine/defs';
 import { MAPS } from '../src/engine/maps';
+import { MODS, fitMods } from '../src/engine/mods';
+import { shuffle } from '../src/engine/rng';
 import * as G from '../src/engine/game';
 import { botMove, autoMove } from '../src/engine/bot';
 import type { Game, Settings } from '../src/engine/types';
 
-const N = Number(process.argv[2] ?? 288), seed0 = Number(process.argv[3] ?? 1), only = process.argv[4];
+const N = Number(process.argv[2] ?? 288), seed0 = Number(process.argv[3] ?? 1), only = process.argv[4] || undefined, plain = process.argv[5] === 'plain';
 export function check(g: Game) {
   g.players.forEach((P, i) => { if (P.hand.some((n) => n < 0 || !Number.isInteger(n))) throw new Error('bad hand ' + i + JSON.stringify(P.hand)); });
   const gr = G.graph(g), s = new Set<string>(), e = new Set<string>(); for (const b of g.builds) { const v = G.vOf(g, b); if (!gr.v.has(v) || s.has(v)) throw new Error('bad build ' + v); s.add(v); }
@@ -26,7 +28,7 @@ if (process.argv[1]?.endsWith('sim.ts')) {
   const st: Record<string, any> = {}, seatW: number[] = [], evs: Record<string, number> = {}; let done = 0, capped = 0, bank = 0, comeback = 0, sizeMax = 0, cpu = 0, acts = 0;
   for (let i = 0; i < N; i++) {
     const m = MAPS[(i * 7 + seed0) % MAPS.length], n = m.min + ((i * 3 + seed0) % (m.max - m.min + 1)), mode = only ?? (['standard', 'standard', 'standard', 'blitz', 'long', 'teams', 'betrayer', 'wrath'] as const)[i % 8];
-    const set: Settings = { ...DEFAULTS, map: m.id, mode: mode as any, acts: (['normal', 'cruel', 'rare', 'normal'] as const)[i % 4], creatures: (['few', 'many', 'helpers', 'few'] as const)[i % 4], fog: i % 5 === 0, night: i % 6 === 0, reshuffle: i % 2 === 0, target: mode === 'long' ? 14 : mode === 'wrath' || mode === 'betrayer' ? 10 : 10, fairDice: i % 3 === 0 };
+    const set: Settings = { ...DEFAULTS, map: m.id, mode: mode as any, acts: (['normal', 'cruel', 'rare', 'normal'] as const)[i % 4], creatures: (['few', 'many', 'helpers', 'few'] as const)[i % 4], reshuffle: i % 2 === 0, target: mode === 'long' ? 14 : mode === 'wrath' || mode === 'betrayer' ? 10 : 10, fairDice: i % 3 === 0 }; set.mods = plain ? [] : fitMods({ ...set, map: m.id }, shuffle({ rng: seed0 * 31 + i * 7 }, Object.keys(MODS)).slice(0, i % 7));
     const md = mode === 'teams' ? (n % 2 ? n + 1 : Math.max(4, n)) : mode === 'betrayer' ? Math.max(4, n) : n, seats = Array.from({ length: md }, (_, k) => ({ name: 'Bot ' + k, color: k, bot: true, team: Math.floor(k / 2) }));
     const g = G.newGame('sim' + i + '-' + seed0, seed0 * 7919 + i * 104729, set, seats); const mid: { v: number } = { v: -1 }, t0 = performance.now(); acts += play(g); cpu += performance.now() - t0; void mid;
     sizeMax = Math.max(sizeMax, JSON.stringify(g).length); const s = (st[mode + ' ' + m.size] ??= { n: 0, rounds: 0, capped: 0, win: 0, cards: 0, ruin: 0, saved: 0, tr: 0 }); s.n++; s.rounds += g.round; if (g.phase !== 'over') { s.capped++; capped++; } else done++;

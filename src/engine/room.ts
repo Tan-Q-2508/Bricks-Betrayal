@@ -2,7 +2,8 @@
 import { COLORS, DEFAULTS, MODES, REALMS } from './defs';
 import * as G from './game';
 import { autoMove, botMove } from './bot';
-import { mapById, mapsFor } from './maps';
+import { mapById, mapsFor, type MapInfo } from './maps';
+import { fitMods, mapSays } from './mods';
 import { RuleError, type Game, type Intent, type Settings } from './types';
 import { privateGame, publicEvents, publicGame } from './view';
 
@@ -44,11 +45,12 @@ export function leave(r: Room, name: string, now: number) { drop(r, name, now); 
 function syncConn(r: Room) { r.game?.players.forEach((P) => { const m = find(r, P.name); P.conn = !!m && (m.conn || m.bot); }); }
 
 const CHOICES: Record<string, readonly any[]> = { mode: Object.keys(MODES), acts: ['off', 'rare', 'normal', 'cruel'], creatures: ['off', 'helpers', 'few', 'many'], timer: [0, 45, 60, 90, 120], pace: ['relaxed', 'normal', 'quick'], target: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], handLimit: [7, 8, 9, 10, 12, 15], starting: ['normal', 'rich'], teamSize: [2, 3], diff: ['', 'Medium', 'Hard', 'Brutal'], realm: ['', ...Object.keys(REALMS)] };
-const FLAGS = ['signs', 'drift', 'night', 'fairDice', 'gentle', 'grit', 'ambitions', 'openHands', 'fog', 'pacts', 'quickSetup', 'reshuffle'];
+const FLAGS = ['signs', 'drift', 'fairDice', 'gentle', 'grit', 'ambitions', 'pacts', 'quickSetup', 'reshuffle'];
 export function mergeSettings(cur: Settings, patch: any): Settings {
   const s: any = { ...cur }; if (!patch || typeof patch !== 'object') return s;
   for (const [k, v] of Object.entries(patch)) { if (k in CHOICES) { if (CHOICES[k].includes(v)) s[k] = v; } else if (FLAGS.includes(k)) { if (typeof v === 'boolean') s[k] = v; } else if (k === 'map' && typeof v === 'string' && (v === 'random' || mapById(v))) s.map = v; }
-  if (patch.mode && patch.mode !== cur.mode && patch.target === undefined) s.target = patch.mode === 'long' ? 14 : 10; return s;
+  if (patch.mode && patch.mode !== cur.mode && patch.target === undefined) s.target = patch.mode === 'long' ? 14 : 10;
+  s.mods = fitMods(s, Array.isArray(patch.mods) ? patch.mods.slice(0, 40) : cur.mods); return s; // mods that don't fit the rest never get in
 }
 /** Everything in the lobby, and the host's controls during a game. */
 export function lobby(r: Room, who: string, m: any, now: number) {
@@ -74,14 +76,16 @@ export function start(r: Room, now: number, seed = Math.floor(now * 7.13) ^ ((r.
   r.members = r.members.filter((m) => m.conn || m.bot || r.phase !== 'lobby'); const s = seated(r), n = s.length; if (n < 2) no('You need at least 2 players. You can add practice players.');
   if (r.set.mode === 'betrayer' && n < 4) no('The Betrayer needs at least 4 players.'); if (r.set.mode === 'teams' && (n % r.set.teamSize || n / r.set.teamSize < 2)) no(`Alliances of ${r.set.teamSize} need ${r.set.teamSize * 2}${r.set.teamSize === 2 ? ', 6, 8 or 10' : ' or 9'} players. You are ${n}.`);
   let map = r.set.map === 'random' ? undefined : mapById(r.set.map); if (map && (n > map.max || n < map.min)) no(`${map.name} is for ${map.min} to ${map.max} players. You are ${n}.`);
-  if (!map) { const last = r.game?.map, pool = [mapsFor(n, r.set.realm, r.set.diff), mapsFor(n, r.set.realm), mapsFor(n, '', r.set.diff), mapsFor(n)].find((x) => x.length)!.filter((x, _, a) => a.length < 2 || x.id !== last); map = pool[(seed >>> 3) % pool.length]; }
+  if (!map) { const last = r.game?.map, fits = (x: MapInfo[]) => { const y = x.filter((m) => !r.set.mods.some((k) => mapSays(m, k))); return y.length ? y : x; }, pool = fits([mapsFor(n, r.set.realm, r.set.diff), mapsFor(n, r.set.realm), mapsFor(n, '', r.set.diff), mapsFor(n)].find((x) => x.length)!).filter((x, _, a) => a.length < 2 || x.id !== last); map = pool[(seed >>> 3) % pool.length]; }
   let teams = s.map((m) => m.team); if (r.set.mode === 'teams') { const size = r.set.teamSize, nT = n / size, cnt = Array(nT).fill(0), out: number[] = Array(n).fill(-1); s.forEach((m, i) => { if (m.team < nT && cnt[m.team] < size) { out[i] = m.team; cnt[m.team]++; } }); s.forEach((_, i) => { if (out[i] < 0) { const t = cnt.findIndex((c) => c < size); out[i] = t; cnt[t]++; } }); teams = out; s.forEach((m, i) => (m.team = teams[i])); }
   r.gameNo++; r.game = G.newGame(`${r.code}-${r.gameNo}`, seed, { ...r.set, map: map.id }, s.map((m, i) => ({ name: m.name, color: m.color, bot: m.bot, team: teams[i] }))); r.phase = 'game'; r.paused = false; r.sent = 0; r.busy = now; r.key = ''; r.pendKey = ''; r.forced = -1; r.botAt = 0; r.botQ = []; r.turnEnd = 0; r.pendEnd = 0;
-  if (r.set.quickSetup) for (let i = 0; i < 200 && r.game.phase === 'setup'; i++) { const p = G.setupPlayer(r.game); G.act(r.game, p, autoMove(r.game, p)!); } syncConn(r); after(r, now);
+  quick(r); syncConn(r); after(r, now);
 }
+/** Quick setup: places every camp at once, as soon as nobody has a power left to choose. */
+function quick(r: Room) { const g = r.game!; if (!r.set.quickSetup || g.phase !== 'setup' || g.pend.length) return; for (let i = 0; i < 200 && g.phase === 'setup'; i++) { const p = G.setupPlayer(g); G.act(g, p, autoMove(g, p)!); } G.landed(g); }
 /** A move by a person. Throws RuleError with a message for them; the caller must then discard the room object. */
 export function play(r: Room, who: string, a: Intent, now: number) {
-  const p = seatOf(r, who); if (!r.game || p < 0) no('You are watching this game.'); if (r.paused) no('The game is paused.'); if (!a || typeof a !== 'object' || typeof a.a !== 'string') no('Unknown move'); G.act(r.game!, p, a); after(r, now);
+  const p = seatOf(r, who); if (!r.game || p < 0) no('You are watching this game.'); if (r.paused) no('The game is paused.'); if (!a || typeof a !== 'object' || typeof a.a !== 'string') no('Unknown move'); G.act(r.game!, p, a); quick(r); after(r, now);
 }
 const pendKey = (g: Game) => g.pend.map((x) => x.k + x.p).join() + (g.phase === 'setup' ? `s${g.setup!.i}${g.setup!.step}` : '');
 /** Moves the clocks on after anything happened. */
@@ -93,7 +97,8 @@ function clocks(r: Room) {
   const g = r.game!; if (g.phase === 'over') { r.turnEnd = r.pendEnd = 0; return; }
   const k = `${g.turnNo}`, pk = pendKey(g);
   if (k !== r.key) { r.key = k; r.botQ = g.phase === 'setup' ? [] : G.isBlitz(g) ? g.players.map((_, i) => i).filter((i) => g.players[i].bot) : [G.partnerOf(g)].filter((i) => i >= 0 && g.players[i].bot); r.turnEnd = G.isBlitz(g) && g.phase !== 'setup' ? r.busy + ({ 0: 15, 45: 9, 60: 11, 90: 14, 120: 18 } as any)[r.set.timer] * 1000 : limit(r) && g.phase !== 'setup' ? r.busy + limit(r) : 0; }
-  if (pk !== r.pendKey) { r.pendKey = pk; r.pendEnd = pk && limit(r) ? r.busy + (g.phase === 'setup' ? 75_000 : 40_000) : 0; if (!pk && r.turnEnd && !G.isBlitz(g)) r.turnEnd = Math.max(r.turnEnd, r.busy + 15_000); }
+  if (pk !== r.pendKey) { const had = r.pendKey.split(','), fresh = !r.pendEnd || pk.split(',').some((x) => !had.includes(x)); r.pendKey = pk; if (!pk || !limit(r)) r.pendEnd = 0; else if (fresh) r.pendEnd = r.busy + (g.phase === 'setup' ? 75_000 : 40_000); // someone else choosing doesn't give you more time
+    if (!pk && r.turnEnd && !G.isBlitz(g)) r.turnEnd = Math.max(r.turnEnd, r.busy + 15_000); }
 }
 const restartClocks = (r: Room) => { r.turnEnd = 0; r.pendEnd = 0; r.key = ''; r.pendKey = ''; r.botAt = 0; clocks(r); };
 const isBot = (r: Room, p: number) => r.game!.players[p]?.bot;
@@ -109,7 +114,7 @@ export function nextWake(r: Room, now: number): number {
 }
 /** Does whatever is due. Returns true if anything changed. */
 export function tick(r: Room, now: number): boolean {
-  const g = r.game; if (!people(r).length || r.phase !== 'game' || !g || g.phase === 'over' || r.paused) return false; let did = false; const mv = (p: number, a: Intent) => { G.act(g, p, a); did = true; };
+  const g = r.game; if (!people(r).length || r.phase !== 'game' || !g || g.phase === 'over' || r.paused) return false; let did = false; const mv = (p: number, a: Intent) => { G.act(g, p, a); quick(r); did = true; };
   const wait = G.waiting(g);
   for (const p of wait) {
     const P = g.players[p]; if (P.bot) continue; const m = find(r, P.name), gone = (!m || !m.conn) && now >= Math.max(r.busy + 600, (m?.left ?? 0) + GRACE), late = r.pendEnd > 0 && now >= r.pendEnd, over = !G.isBlitz(g) && !g.pend.length && p === g.turn && r.turnEnd > 0 && now >= r.turnEnd, again = r.forced === g.turnNo && p === g.turn && now >= r.busy + 600;

@@ -33,14 +33,16 @@ export const COLORS = ['#ff5a46', '#3f9dff', '#ffd043', '#b06bff', '#f4f4ee', '#
 export const COLOR_NAMES = ['Coral', 'Azure', 'Saffron', 'Violet', 'Ivory', 'Jade', 'Rose', 'Amber', 'Frost', 'Lime'];
 
 export const DEFAULTS: Settings = {
-  mode: 'standard', acts: 'normal', signs: true, drift: true, night: false, creatures: 'few', fairDice: false, gentle: true, grit: true,
-  ambitions: true, openHands: false, fog: false, pacts: true, timer: 90, pace: 'normal', target: 10, handLimit: 9, starting: 'normal',
-  quickSetup: false, teamSize: 2, map: 'random', realm: '', diff: '', reshuffle: false,
+  mode: 'standard', acts: 'normal', signs: true, drift: true, creatures: 'few', fairDice: false, gentle: true, grit: true,
+  ambitions: true, pacts: true, timer: 90, pace: 'normal', target: 10, handLimit: 9, starting: 'normal',
+  quickSetup: false, teamSize: 2, map: 'random', realm: '', diff: '', reshuffle: false, mods: [],
 };
 export const PRESETS: Record<string, { name: string; text: string; set: Partial<Settings> }> = {
-  first: { name: 'First Voyage', text: 'Gentle seas for new players: rare disasters, helpful creatures, no pacts.', set: { mode: 'standard', acts: 'rare', creatures: 'helpers', pacts: false, ambitions: false, fairDice: true, target: 8, timer: 120, pace: 'relaxed', diff: 'Medium', drift: false, night: false, fog: false } },
+  first: { name: 'First Voyage', text: 'Gentle seas for new players: rare disasters, helpful creatures, no pacts.', set: { mode: 'standard', acts: 'rare', creatures: 'helpers', pacts: false, ambitions: false, fairDice: true, target: 8, timer: 120, pace: 'relaxed', diff: 'Medium', drift: false, quickSetup: false, mods: [] } },
   classic: { name: 'Classic Betrayal', text: 'The game as designed. Everything on, nothing silly.', set: { ...DEFAULTS } },
-  chaos: { name: 'Total Chaos', text: 'Cruel skies, many creatures, long nights, hidden land.', set: { mode: 'standard', acts: 'cruel', creatures: 'many', pacts: true, ambitions: true, fairDice: false, drift: true, night: true, fog: true, target: 10, timer: 90, pace: 'normal', diff: 'Brutal' } },
+  unknown: { name: 'Into the Unknown', text: 'Land blind, then see what you got. Island gifts and secret honours keep everyone in it.', set: { ...DEFAULTS, mods: ['blind', 'gifts', 'honours'] } },
+  siege: { name: 'Last Island Standing', text: 'Raiders at the coast, the sea rising, and a calling for everyone.', set: { ...DEFAULTS, acts: 'normal', mods: ['callings', 'raid', 'doom', 'firsts'] } },
+  chaos: { name: 'Total Chaos', text: 'Cruel skies, many creatures, hidden land, and a new rule every round.', set: { ...DEFAULTS, acts: 'cruel', creatures: 'many', diff: 'Brutal', mods: ['fog', 'night', 'days', 'restless'] } },
 };
 export const MODES: Record<string, { name: string; text: string }> = {
   standard: { name: 'Standard', text: 'Take turns, trade, build. First to the renown target starts the final round.' },
@@ -187,7 +189,7 @@ export const TWISTS: Record<string, { name: string; text: string }> = {
   turtle: { name: 'Swimming islands', text: 'Some islands swim one step out, or back, every third round. Everything on them goes too.' },
   river: { name: 'Restless rivers', text: 'Each round a river may burst. Its tiles pay nothing that round and one extra the next.' },
   caravan: { name: 'Caravan stops', text: 'Some inland corners trade like harbours.' },
-  rift: { name: 'Moving continents', text: 'The land drifts twice in this game. The fault glows a full round before it moves.' },
+  rift: { name: 'Moving continents', text: 'The land drifts twice. Mountains rise where it collides, and fish or fire where it tears. The fault glows a round before.' },
   wind: { name: 'Turning winds', text: 'Boat lanes cost only Timber in a tailwind, and 1 more food in a headwind. It turns every round.' },
   cavein: { name: 'Cave-ins', text: 'When 2 or 12 is rolled a tile caves in until someone beside it pays 1 Stone.' },
   night: { name: 'Long nights', text: 'Every third round is night: creatures move on their own and Old Ruins pay double.' },
@@ -233,5 +235,6 @@ export const SHOW: Record<string, number> = {
   sink: 3600, rise: 3600, favour: 1900, market: 1600, churn: 3000, season: 2000, karma: 2000, capital: 2000, treasure: 3200, bloom: 3000, ice: 3200, driftwarn: 4600, drift: 6200, stir: 3600, stirauto: 2600, helper: 1600, hunt: 1500, drove: 3600, tithe: 1800, build: 1300, reveal: 2400, trade: 2200, bank: 1300,
   well: 1500, card: 3400, pact: 2400, pactend: 1600, betray: 4600, grudge: 2800, title: 3000, ambition: 0, clear: 1800, brace: 900, gift: 1500, spread: 2200, restore: 1200,
   heart: 2400, final: 4200, over: 3000, ruin: 1500, calm: 2000, accuse: 2600, verdict: 4200, grit: 1300, whisper: 0, skip: 900, turn: 700, quiet: 2200, notice: 1800,
+  flip: 6200, landed: 2400, fates: 700, again: 1500, perk: 1700, bonus: 1100, law: 3200, bids: 4600, crown: 2600, first: 2400, honour: 3600, swapn: 2400, doom: 3800, guard: 900, raid: 5600, beacon: 3000, collide: 6600,
 };
 export const PACE = { relaxed: 1.45, normal: 1, quick: 0.6 } as const;

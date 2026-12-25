@@ -3,7 +3,8 @@ import type { Harbour, Tile } from './types';
 
 export interface MapInfo { id: string; name: string; realm: string; size: 'S' | 'M' | 'L'; min: number; max: number; diff: string; twists: string[]; blurb: string; land: number; geo: string; deals: string[]; harb: string; plates: Record<string, number[]> }
 export const MAPS = raw as unknown as MapInfo[];
-export const mapById = (id: string) => MAPS.find((m) => m.id === id);
+const BY = new Map(MAPS.map((m) => [m.id, m]));
+export const mapById = (id: string) => BY.get(id);
 export const mapsFor = (n: number, realm = '', diff = '') => MAPS.filter((m) => n <= m.max && n >= m.min && (!realm || m.realm === realm) && (!diff || m.diff === diff));
 
 export function dealMap(m: MapInfo, deal: number): { tiles: Tile[]; harbours: Harbour[] } {

@@ -39,7 +39,7 @@ export async function reshape(b: Board, land: Change[], next: () => void, say?: 
       const solid = !!a && !isWater(a.t.t) && h !== 'gone'; // old ground stays underneath until the new ground covers it, so no hole ever shows
       if (a) { if (a.tag) a.tag.visible = k < 0.12; if (solid) { a.g.visible = up < 0.92; a.g.position.y = -0.3 * a.y * ease(half); a.g.scale.y = 1 - 0.35 * half; } else { a.g.visible = half < 1; a.g.position.y = (h === 'gone' ? -3 : -2.2) * ease(half); if (h === 'gone') { a.g.rotation.z = 0.2 * half * (i % 2 ? 1 : -1); a.g.rotation.x = 0.12 * half; } else a.g.scale.y = 1 - 0.6 * half; } }
       if (o && h !== 'gone') { o.g.visible = up > 0; if (o.tag) o.tag.visible = up > 0.85; const s = big ? back(up) : out(up); o.g.scale.y = h === 'rise' ? 1 : Math.max(0.02, h === 'clay' || h === 'slide' ? 1 + (1 - up) * 1.1 : s); o.g.position.y = h === 'rise' ? -2.8 * (1 - out(up)) : big ? (solid ? -0.5 : -1.1) * (1 - out(up)) : -0.5 * (1 - up); }
-    })); b.shake = 0; at.forEach((_p, i) => { const o = to[i]; if (o) { o.g.visible = true; o.g.scale.y = 1; o.g.position.y = 0; if (o.tag) { o.tag.visible = true; const s = o.tag, w = 0.86; void b.tw(260, (t) => s.scale.set(w * back(t), back(t), 1)); } } if (from[i]) toss(from[i]!.g); }); await b.wait(big ? 650 : 420);
+    })); b.shake = 0; at.forEach((_p, i) => { const o = to[i]; if (o) { o.g.visible = true; o.g.scale.y = 1; o.g.position.y = 0; if (o.tag) { o.tag.visible = true; const s = o.tag; void b.tw(260, (t) => b.sizeTag(s, back(t))); } } if (from[i]) toss(from[i]!.g); }); await b.wait(big ? 650 : 420);
   }
   for (const o of old.values()) toss(o.g); for (const l of land) show(l.tile, true);
 }
@@ -67,7 +67,7 @@ export async function reveal(b: Board, tile: number, next: () => void) {
 /** Two number stones lift off, cross in the air and land on each other's tile. */
 export async function swapNumbers(b: Board, x: number, y: number, next: () => void) {
   const a = b.tiles.get(x), c = b.tiles.get(y); if (!a?.tag || !c?.tag) { next(); return; } const A = a.tag, C = c.tag, pa = A.getWorldPosition(V3()), pc = C.getWorldPosition(V3()); void b.glowTiles([x, y], '#ffd98a', 1500); b.sc.attach(A); b.sc.attach(C);
-  await b.tw(1500, (t) => { const s = ease(t), h = Math.sin(t * Math.PI) * 2.6, z = 1 + Math.sin(t * Math.PI) * 0.7; A.position.lerpVectors(pa, pc, s); C.position.lerpVectors(pc, pa, s); A.position.y += h; C.position.y += h * 0.55; A.scale.set(0.86 * z, z, 1); C.scale.set(0.86 * z, z, 1); }); for (const s of [A, C]) { s.removeFromParent(); s.material.dispose(); } a.tag = c.tag = undefined; a.num = c.num = -1; next(); for (const p of [pa, pc]) b.puff(p, { n: 14, col: ['#ffd98a', '#ffffff'], up: 1.8, out: 1.6, s: 0.09 });
+  await b.tw(1500, (t) => { const s = ease(t), h = Math.sin(t * Math.PI) * 2.6, z = 1 + Math.sin(t * Math.PI) * 0.7; A.position.lerpVectors(pa, pc, s); C.position.lerpVectors(pc, pa, s); A.position.y += h; C.position.y += h * 0.55; b.sizeTag(A, z); b.sizeTag(C, z); }); for (const s of [A, C]) { s.removeFromParent(); s.material.dispose(); } a.tag = c.tag = undefined; a.num = c.num = -1; next(); for (const p of [pa, pc]) b.puff(p, { n: 14, col: ['#ffd98a', '#ffffff'], up: 1.8, out: 1.6, s: 0.09 });
 }
 /** The raiding fleet. Held: arrows and fire send it to the bottom. Not held: it lands, burns the shore and leaves. */
 export async function raid(b: Board, held: boolean) {

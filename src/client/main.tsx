@@ -1,0 +1,46 @@
+import '@fontsource/grenze/latin-600.css'; import '@fontsource/grenze/latin-700.css'; import '@fontsource/grenze/latin-800.css';
+import '@fontsource/alegreya-sans/latin-500.css'; import '@fontsource/alegreya-sans/latin-700.css'; import '@fontsource/alegreya-sans/latin-800.css';
+import './style.css';
+import { render } from 'preact';
+import { useEffect, useLayoutEffect } from 'preact/hooks';
+import { auto, build, cancelSpot, spotNow } from './act';
+import { onState, skip } from './director';
+import { doing, onRoom } from './net';
+import { play, wakeSound } from './sound';
+import { S, isHost, open, set, shutSheet, useStore } from './store';
+import { Sprite } from './icons';
+import { TipHost } from './ui/bits';
+import { Game, primary } from './ui/game';
+import { Home } from './ui/home';
+import { Lobby } from './ui/lobby';
+import { MapPicker } from './ui/maps';
+import { Options } from './ui/sheets';
+import { Rules } from './ui/rules';
+
+let scene: typeof import('./scene') | null = null, lock: any = null;
+onRoom((full, s, me) => { onState(full, s, me); auto(); });
+const TELL: Record<string, string> = { trade: 'trade', well: 'well', pacts: 'pacts', build: 'build' };
+/** Tells the stylesheet how tall the moving parts are, so panels never cover each other. */
+function sizes() { const R = document.documentElement.style, h = innerHeight, box = (q: string) => document.querySelector(q)?.getBoundingClientRect(), d = box('.dock'), t = box('.head'), p = box('.players'), put = (k: string, v: number) => { const x = `${Math.round(v)}px`; if (R.getPropertyValue(k) !== x) R.setProperty(k, x); }; put('--dockh', d ? h - d.top : 0); put('--headh', t ? t.bottom + 8 : 64); put('--plh', p ? p.bottom : 160); }
+function App() {
+  useStore(); const game = S.screen === 'game';
+  useLayoutEffect(sizes); useEffect(() => { scene?.refresh(); auto(); });
+  useEffect(() => { if (game && S.g && S.me >= 0 && !S.mode) doing(TELL[S.sheet] ?? ''); }, [S.sheet, game, S.mode]);
+  useEffect(() => { document.documentElement.dataset.screen = S.screen; if (game) { (navigator as any).wakeLock?.request('screen').then((l: any) => { lock = l; }, () => {}); } else { lock?.release?.().catch?.(() => {}); lock = null; } }, [game, S.screen]);
+  const mine = game && !!S.live && !S.room?.paused && S.live.phase !== 'over' && S.live.turn === S.me && S.live.phase !== 'setup'; useEffect(() => { document.title = mine && document.hidden ? 'Your turn! Bricks & Betrayal' : 'Bricks & Betrayal'; }, [mine]);
+  return <><Sprite />{S.gone && S.screen !== 'home' && <Gone />}{S.screen === 'home' ? <Home /> : S.screen === 'lobby' ? <Lobby /> : <Game />}{!game && S.sheet === 'maps' && S.room && <MapPicker />}{!game && S.sheet === 'rules' && <Rules close={shutSheet} />}{!game && S.sheet === 'options' && <Options />}
+    <div class="toasts" role="status" aria-live="polite">{S.toasts.map((t) => <div class={`toast${t.bad ? ' bad' : ''}`} key={t.id}>{t.text}</div>)}</div><TipHost /></>;
+}
+const Gone = () => <section class="away box" role="alertdialog"><h2>{S.gone}</h2><button type="button" class="btn main big" onClick={() => { location.hash = S.code ? `#${S.code}` : ''; set({ screen: 'home', room: null, g: null, live: null, sheet: '' }); }}>Back to the start</button></section>;
+
+addEventListener('keydown', (e) => {
+  const el = e.target as HTMLElement; if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(el.tagName)) return; const k = e.key.toLowerCase();
+  if (k === 'escape') { if (S.mode) cancelSpot(); else if (S.sheet) shutSheet(); else if (S.tile >= 0) set({ tile: -1 }); return; } if (S.screen !== 'game' || S.me < 0) return;
+  if (k === ' ' || k === 'enter') { if (el.closest('button') && !el.closest('.hand')) return; e.preventDefault(); if (S.playing) { skip(); return; } primary()?.run?.(); return; }
+  if (S.mode || spotNow()) return; const n = '12345'.indexOf(k); if (n >= 0) { const w = (['trail', 'lane', 'camp', 'town', 'hold'] as const)[n]; build(w); return; } const s = ({ b: 'build', t: 'trade', w: 'well', p: 'pacts', l: 'log', m: 'about', h: 'rules', o: 'options' } as any)[k]; if (s) { play('tap'); if (S.sheet === s) shutSheet(); else open(s); }
+});
+addEventListener('pointerdown', wakeSound, { capture: true }); addEventListener('resize', () => { sizes(); scene?.refresh(); }); addEventListener('hashchange', () => { if (S.screen === 'home') set({}); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { document.title = 'Bricks & Betrayal'; if (S.screen === 'game') (navigator as any).wakeLock?.request('screen').then((l: any) => { lock = l; }, () => {}); } });
+render(<App />, document.getElementById('app')!); void isHost;
+if (import.meta.env.MODE === 'test') void import('./testing').then((m) => m.expose());
+void import('./scene').then(async (m) => { scene = m; await m.mount(); set({}); });

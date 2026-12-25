@@ -2,6 +2,7 @@
 import { COLORS, DEFAULTS, MODES, REALMS } from './defs';
 import * as G from './game';
 import { autoMove, botMove } from './bot';
+import { blocked } from './ready';
 import { mapById, mapsFor, type MapInfo } from './maps';
 import { fitMods, mapSays } from './mods';
 import { RuleError, type Game, type Intent, type Settings } from './types';
@@ -73,9 +74,8 @@ export function lobby(r: Room, who: string, m: any, now: number) {
 }
 function toLobby(r: Room) { r.phase = 'lobby'; r.game = null; r.paused = false; r.members = r.members.filter((m) => m.conn || m.bot); for (const m of r.members) if (m.watch && !m.bot && seated(r).length < MAX_PLAYERS) { m.watch = false; m.color = freeColor(r); } }
 export function start(r: Room, now: number, seed = Math.floor(now * 7.13) ^ ((r.gameNo + 1) * 48271)) {
-  r.members = r.members.filter((m) => m.conn || m.bot || r.phase !== 'lobby'); const s = seated(r), n = s.length; if (n < 2) no('You need at least 2 players. You can add practice players.');
-  if (r.set.mode === 'betrayer' && n < 4) no('The Betrayer needs at least 4 players.'); if (r.set.mode === 'teams' && (n % r.set.teamSize || n / r.set.teamSize < 2)) no(`Alliances of ${r.set.teamSize} need ${r.set.teamSize * 2}${r.set.teamSize === 2 ? ', 6, 8 or 10' : ' or 9'} players. You are ${n}.`);
-  let map = r.set.map === 'random' ? undefined : mapById(r.set.map); if (map && (n > map.max || n < map.min)) no(`${map.name} is for ${map.min} to ${map.max} players. You are ${n}.`);
+  r.members = r.members.filter((m) => m.conn || m.bot || r.phase !== 'lobby'); const s = seated(r), n = s.length; const why = blocked(r.set, n); if (why) no(why);
+  let map = r.set.map === 'random' ? undefined : mapById(r.set.map);
   if (!map) { const last = r.game?.map, fits = (x: MapInfo[]) => { const y = x.filter((m) => !r.set.mods.some((k) => mapSays(m, k))); return y.length ? y : x; }, pool = fits([mapsFor(n, r.set.realm, r.set.diff), mapsFor(n, r.set.realm), mapsFor(n, '', r.set.diff), mapsFor(n)].find((x) => x.length)!).filter((x, _, a) => a.length < 2 || x.id !== last); map = pool[(seed >>> 3) % pool.length]; }
   let teams = s.map((m) => m.team); if (r.set.mode === 'teams') { const size = r.set.teamSize, nT = n / size, cnt = Array(nT).fill(0), out: number[] = Array(n).fill(-1); s.forEach((m, i) => { if (m.team < nT && cnt[m.team] < size) { out[i] = m.team; cnt[m.team]++; } }); s.forEach((_, i) => { if (out[i] < 0) { const t = cnt.findIndex((c) => c < size); out[i] = t; cnt[t]++; } }); teams = out; s.forEach((m, i) => (m.team = teams[i])); }
   r.gameNo++; r.game = G.newGame(`${r.code}-${r.gameNo}`, seed, { ...r.set, map: map.id }, s.map((m, i) => ({ name: m.name, color: m.color, bot: m.bot, team: teams[i] }))); r.phase = 'game'; r.paused = false; r.sent = 0; r.busy = now; r.key = ''; r.pendKey = ''; r.forced = -1; r.botAt = 0; r.botQ = []; r.turnEnd = 0; r.pendEnd = 0;

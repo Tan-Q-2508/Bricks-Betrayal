@@ -14,7 +14,9 @@ export const movesCamera = (e?: GEvent) => !!e && FAR.has(e.k);
 export class Stage {
   b: Board;
   constructor(host: HTMLElement) { this.b = new Board(host); }
-  sync(g: View) { this.b.sync(g as any); }
+  /** Counts states, so a slow animation can never put an older picture back over a newer one. */
+  private made = 0; private shown = 0;
+  sync(g: View) { this.shown = ++this.made; this.b.sync(g as any); }
   /** Speeds up or slows down everything that is moving. */
   rate(r: number) { this.b.speed = r; setRate(r); }
   hurry() { this.rate(40); landAll(); }
@@ -28,13 +30,13 @@ export class Stage {
 
   /** Plays one event. `next` puts the state after it on the board; it is always called exactly once. */
   async play(e: GEvent, g: View, to: View, rest: GEvent[]): Promise<void> {
-    const b = this.b; let done = false; const next = () => { if (!done) { done = true; b.sync(to as any); } };
+    const b = this.b; let done = false; const mine = ++this.made, next = () => { if (!done) { done = true; if (mine > this.shown) { this.shown = mine; b.sync(to as any); } } };
     try { await this.run(e, g, to, next, rest); } finally { next(); }
   }
   private async run(e: GEvent, g: View, to: View, next: () => void, rest: GEvent[]) {
     const b = this.b, me = S.me, c = (tile: number) => () => this.at(tile), idx = e.c === undefined ? -1 : g.creatures.findIndex((x) => x.k === e.c);
     switch (e.k) {
-      case 'start': next(); play('horn'); await b.intro(); return;
+      case 'start': next(); play('horn'); await new Promise((r) => setTimeout(r, 60)); await b.intro(); return; // the panels are in place by then
       case 'flip': play('magic'); await L.flipLand(b, next); await this.gifts(e.got, () => this.top()); return;
       case 'landed': next(); play('build'); await b.popAll(); await this.gifts(e.got, () => this.top()); return;
       case 'turn': if (e.p === me) { play('turn'); } else play('other'); return;
@@ -74,7 +76,7 @@ export class Stage {
       case 'turtle': play('wave'); await b.drift(e.tiles, e.dir, 2400, false); if (e.land?.length) await L.reshape(b, e.land, next); return;
       case 'swapn': play('magic'); await L.swapNumbers(b, e.tiles[0], e.tiles[1], next); return;
       case 'build': {
-        const at = e.v ?? e.e, k = e.v ? 'v' : 'e'; if (S.opts.follow && e.p !== me && !b.seen(at)) await b.lookSpot(at); if (e.pay && !e.setup) await flyHand(e.pay, (r) => seatAt(e.p, me, r), () => b.spotScreen(at), 55); next(); play('build'); if (e.p !== me) void b.ring(at, COLORS[g.players[e.p].color], g.players[e.p].name); await b.pop(k, at); return;
+        const at = e.v ?? e.e, k = e.v ? 'v' : 'e'; if (e.p === me) { next(); play('build'); if (e.pay && !e.setup) void flyHand(e.pay, (r) => seatAt(me, me, r), () => b.spotScreen(at), 45); await b.pop(k, at); return; } if (S.opts.follow && !b.seen(at)) await b.lookSpot(at); if (e.pay && !e.setup) await flyHand(e.pay, (r) => seatAt(e.p, me, r), () => b.spotScreen(at), 55); next(); play('build'); void b.ring(at, COLORS[g.players[e.p].color], g.players[e.p].name); await b.pop(k, at); return;
       }
       case 'bank': play('trade'); await flyHand(e.give, (r) => seatAt(e.p, me, r), bankAt, 60); await flyHand(e.get, bankAt, (r) => seatAt(e.p, me, r), 60); return;
       case 'trade': play('trade'); await Promise.all([flyHand(e.give, (r) => seatAt(e.a, me, r), (r) => seatAt(e.b, me, r), 110), flyHand(e.want, (r) => seatAt(e.b, me, r), (r) => seatAt(e.a, me, r), 110)]); return;

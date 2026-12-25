@@ -1,6 +1,6 @@
 // Bricks & Betrayal: the rules. Pure and deterministic: (state, player, intent) -> state changes + events.
 // No clock, no network, no Math.random. Time arrives through `now` in the room layer.
-import { ACTS, ACT_ODDS, AMBITIONS, BASIC, BEASTS, CALM_SIGN, CARDS, COST, FOODS, GLIM, MATS, PACE, PACTS, REALMS, RN, SHOW, TITLES, TNAME, TRES, none, pips, sum, type Cost } from './defs';
+import { ACTS, ACT_ODDS, AMBITIONS, BASIC, BEASTS, CALM_SIGN, CARDS, COST, FOODS, GLIM, MATS, PACE, PACTS, REALMS, RN, SHOW, showFor, TITLES, TNAME, TRES, none, pips, sum, type Cost } from './defs';
 import { BEACON, FIRSTS, HONOURS, LAWS, LOTS, PERKS } from './mods';
 import { NB, dist, eid, graphFor, isLand, isWater, other, vid, type Graph } from './hex';
 import { cut, islands, place, slide, spin, wayRound, type Move } from './crack';
@@ -15,7 +15,7 @@ const LANDY = new Set(['drift', 'collide', 'spin', 'uplift', 'inlet', 'turtle', 
 const landNow = (g: Game) => ({ layoutV: g.layoutV, tiles: g.tiles.map(shown), builds: g.builds.map((b) => ({ ...b })), roads: g.roads.map((r) => ({ ...r })), harbours: g.harbours.map((h) => ({ ...h })) });
 /** A tile as players may see it: hidden land stays hidden, and nobody learns which piece of land may move. */
 export const shown = (t: Tile): Tile => (t.fog ? { id: t.id, q: t.q, r: t.r, t: '?', n: 0, plate: 0, fog: true } : { ...t, plate: 0 });
-export const ev = (g: Game, k: string, d: Record<string, any> = {}) => { g.ev.push(LANDY.has(k) ? { id: g.nextId++, k, ...d, snap: landNow(g) } : { id: g.nextId++, k, ...d }); g.cine += (SHOW[k] ?? 0) * PACE[g.set.pace]; if (g.ev.length > 160) g.ev.splice(0, g.ev.length - 160); };
+export const ev = (g: Game, k: string, d: Record<string, any> = {}) => { g.ev.push(LANDY.has(k) ? { id: g.nextId++, k, ...d, snap: landNow(g) } : { id: g.nextId++, k, ...d }); g.cine += showFor({ k, ...d }) * PACE[g.set.pace]; if (g.ev.length > 160) g.ev.splice(0, g.ev.length - 160); };
 export const graph = (g: Game): Graph => graphFor(g.layoutV, g.tiles);
 /** Is this twist or mod part of the game? Maps bring their own twists; the host can add mods. */
 export const tw = (g: Game, t: string) => g.set.mods.includes(t) || mapById(g.map)!.twists.includes(t);
@@ -100,7 +100,7 @@ function tidyOffers(g: Game) {
 }
 function settle(g: Game) {
   if (g.offers.length) tidyOffers(g); if (g.blind) return;
-  for (const t of g.titles) {
+  if (g.phase !== 'setup') for (const t of g.titles) { // nobody earns a title while the first camps go down
     const sc = g.players.map((_, p) => titleScore[t.k](g, p)), hold = t.p >= 0 ? sc[t.p] : 0, top = Math.max(...sc), lead = sc.filter((x) => x === top).length === 1 ? sc.indexOf(top) : -1;
     let to = t.p; if (t.p >= 0 && hold < TITLES[t.k].min) to = -1; if (top >= TITLES[t.k].min && lead >= 0 && (to < 0 || top > sc[to])) to = lead;
     if (to !== t.p) { const was = t.p; t.p = to; if (to >= 0) ev(g, 'title', { p: to, was, t: t.k }); } t.n = to >= 0 ? sc[to] : 0;
@@ -215,7 +215,7 @@ export function shut(g: Game, t: Tile): string {
   if (t.off && t.off.until >= g.round) return t.off.why;
   if (t.tidal && tw(g, 'tide') && g.tide === 'high') return 'tide';
   if (g.sky === 'drought' && t.t === 'G') return 'drought'; if (g.sky === 'redtide' && t.t === 'F') return 'redtide'; if (g.sky === 'moors' && t.t === 'M') return 'moors'; if (g.sky === 'blizzard' && t.t === 'S') return 'blizzard';
-  if (tw(g, 'seasons') && g.round % 4 === 0 && t.t === 'G') return 'winter'; if (g.sky === 'poison' && t.t === 'F') return 'poison';
+  if (tw(g, 'seasons') && g.round > 0 && g.round % 4 === 0 && t.t === 'G') return 'winter'; if (g.sky === 'poison' && t.t === 'F') return 'poison';
   return '';
 }
 const braced = (g: Game, b: Build) => b.lv === 3 || (b.brace ?? 0) >= g.round || g.players[b.p].allBrace >= g.round || has(g, b.p, 'warden') || tilesAt(g, vOf(g, b)).some((t) => beasts(g, 'ward').some((c) => c.tile === t.id));

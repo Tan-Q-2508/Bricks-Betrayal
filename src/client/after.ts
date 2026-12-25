@@ -42,6 +42,7 @@ export function after(st: View, e: GEvent, to: View, rest: GEvent[], me: number)
   const later = rest.map((x) => delta(x, me)), g: View = { ...st }, who = new Set([e.p, e.to, e.a, e.b].filter((x) => typeof x === 'number'));
   g.players = to.players.map((P, p) => { const was = st.players[p] ?? P, base = who.has(p) ? { ...P, bonus: was.bonus, hunts: was.hunts } : { ...was, conn: P.conn }, n = Math.max(0, P.n - later.reduce((a, d) => a + (d.n[p] ?? 0), 0)); return { ...base, n, hand: p === me ? P.hand.map((x, i) => Math.max(0, x - later.reduce((a, d) => a + d.hand[i], 0))) : P.hand }; });
   const P = g.players[e.p]; const tiles = (...ids: (number | undefined)[]) => { g.tiles = at(g.tiles, ids.filter((x): x is number => typeof x === 'number'), to.tiles); }, beast = () => { g.creatures = st.creatures.map((c) => (c.k === e.c ? (to.creatures.find((x) => x.k === c.k) ?? c) : c)); };
+  g.pend = st.pend.filter((x) => (x.p !== e.p && e.k !== 'law' && e.k !== 'bids' && e.k !== 'verdict') || to.pend.some((y) => y.k === x.k && y.p === x.p)); // a choice that was made is no longer waited for
   if (e.snap) Object.assign(g, { tiles: e.snap.tiles, builds: e.snap.builds, roads: e.snap.roads, harbours: e.snap.harbours, layoutV: e.snap.layoutV });
   switch (e.k) {
     case 'round': g.round = e.n; g.sky = ''; g.skyTiles = []; g.omen = ''; g.offers = []; break;

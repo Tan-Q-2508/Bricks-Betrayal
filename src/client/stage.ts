@@ -3,13 +3,16 @@ import { Board } from './board/board';
 import * as L from './board/land';
 import * as N from './board/nature';
 import * as M from './board/moves';
-import { COLORS } from '../engine/defs';
+import { COLORS, sum } from '../engine/defs';
 import type { GEvent } from '../engine/types';
 import { S, type View } from './store';
 import { BIG } from './say';
 import { play } from './sound';
-import { bankAt, fly, flyBacks, flyHand, landAll, mid, seatAt, setRate, type Pt } from './fly';
+import { bankAt, deal, fly, flyBacks, flyHand, landAll, mid, reveal, seatAt, setRate, type Pt, type Side } from './fly';
 
+const flat = (h: number[] | undefined) => (h ?? []).flatMap((n, r) => Array<number>(n).fill(r)), backs = (n: number) => Array<number>(n).fill(-1);
+const BANK: Side = { name: 'Bank', ic: 'hold', at: () => null }, CAIRN: Side = { name: 'The Cairn', ic: 'cards', at: () => mid('bank') }, NOBODY: Side = { name: 'Someone', ic: 'eye', at: () => null };
+const seat = (g: View, p: number): Side => ({ name: p === S.me ? 'You' : g.players[p].name, col: COLORS[g.players[p].color], at: (r) => seatAt(p, S.me, r) });
 /** Events that move the camera by themselves. */
 const FAR = new Set(['drift', 'collide', 'spin', 'uplift', 'inlet', 'driftwarn', 'sink', 'rise', 'bloom', 'cavein', 'erupt', 'stir', 'stirauto', 'drove', 'treasure', 'raid', 'beacon', 'act', 'spread', 'turtle']);
 export const movesCamera = (e?: GEvent) => !!e && FAR.has(e.k);
@@ -29,12 +32,15 @@ export class Stage {
   private top(): Pt { return { x: innerWidth / 2, y: Math.max(120, innerHeight * 0.3) }; }
   /** Cards for several people at once, all from the same place. */
   private gifts(got: Record<string, number[]> | undefined, from: (p: number) => Pt, gap = 60) { return Promise.all(Object.entries(got ?? {}).map(([p, h], i) => flyHand(h, () => from(+p), (r) => seatAt(+p, S.me, r), 90, i * gap))); }
-  private lost(l: Record<string, number> | undefined, to: () => Pt) { return Promise.all(Object.entries(l ?? {}).map(([p, n], i) => flyBacks(n, seatAt(+p, S.me), to(), 90, i * 60))); }
+  /** Lost cards. I see which of mine they are; the others' stay face down. */
+  private lost(l: Record<string, number> | undefined, to: () => Pt) { return Promise.all(Object.entries(l ?? {}).map(([p, n], i) => (+p === S.me && this.gone.length ? Promise.all(this.gone.map((r, k) => fly(seatAt(+p, S.me, r), to(), r, k * 90, { ms: 1000 }))) : flyBacks(n, seatAt(+p, S.me), to(), 90, i * 60)))); }
+  /** What leaves and what joins my own hand in the event being shown. */
+  private gone: number[] = []; private come: number[] = [];
 
   /** Plays one event. `next` puts the state after it on the board; it is always called exactly once. */
   async play(e: GEvent, g: View, to: View, rest: GEvent[]): Promise<void> {
     const b = this.b; let done = false; const mine = ++this.made, next = () => { if (!done) { done = true; if (mine > this.shown) { this.shown = mine; b.sync(to as any); } } };
-    b.cover = BIG.has(e.k) ? 122 : 70; try { await this.run(e, g, to, next, rest); } finally { next(); }
+    b.cover = BIG.has(e.k) ? 122 : 70; const h = S.me >= 0 ? to.players[S.me].hand.map((n, i) => n - g.players[S.me].hand[i]) : []; this.gone = flat(h.map((n) => Math.max(0, -n))); this.come = flat(h.map((n) => Math.max(0, n))); try { await this.run(e, g, to, next, rest); } finally { next(); }
   }
   private async run(e: GEvent, g: View, to: View, next: () => void, rest: GEvent[]) {
     const b = this.b, me = S.me, c = (tile: number) => () => this.at(tile), idx = e.c === undefined ? -1 : g.creatures.findIndex((x) => x.k === e.c);
@@ -67,9 +73,9 @@ export class Stage {
       case 'helper': if (e.got) { play('good'); const t = g.creatures[idx]?.tile; if (t !== undefined) { void M.roar(b, idx, e.c); await this.gifts(e.got, c(t)); } } else if (idx >= 0) await M.travel(b, idx, e.c, e.tile); return;
       case 'stirauto': case 'stir': {
         if (idx < 0) return; const at = g.creatures[idx].tile; await this.look([at], 0.8); if (!g.creatures[idx].helper) play('beast'); if (e.k === 'stir') await M.roar(b, idx, e.c); void this.look([e.tile], 0.8, 1300); await M.travel(b, idx, e.c, e.tile); if (e.swap?.length === 2) await L.swapNumbers(b, e.swap[0], e.swap[1], next); next();
-        const f: Promise<unknown>[] = [this.lost(e.lost, c(e.tile))]; if (e.stolen && !rest.some((x) => x.k === 'took')) f.push(flyBacks(1, seatAt(e.victim, me), seatAt(e.p, me))); if (e.poach !== undefined) f.push(fly(this.at(e.tile), seatAt(e.p, me, e.poach), e.poach)); if (e.lost?.[me] || e.victim === me) play('lose'); await Promise.all(f); return;
+        const f: Promise<unknown>[] = [this.lost(e.lost, c(e.tile))];  if (e.poach !== undefined) f.push(fly(this.at(e.tile), seatAt(e.p, me, e.poach), e.poach)); if (e.lost?.[me]) play('lose'); await Promise.all(f); if (e.stolen && !rest.some((x) => x.k === 'took')) { play('trade'); await deal(seat(g, e.victim), seat(g, e.p), backs(1), [], true); } return;
       }
-      case 'took': if (e.res >= 0) { play(e.p === me ? 'gain' : 'lose'); await fly(seatAt(e.from, me, e.from === me ? e.res : -1), seatAt(e.p, me, e.p === me ? e.res : -1), e.res, 0, { ms: 1000, big: true }); } return;
+      case 'took': if (e.res >= 0) { play(e.p === me ? 'gain' : 'lose'); await deal(seat(g, e.from), seat(g, e.p), [e.res], [], e.from === me); } return;
       case 'drove': if (idx >= 0) { await this.look([e.tile]); play('good'); await M.flee(b, idx, e.c); } next(); await this.gifts({ [e.p]: e.got }, bankAt); return;
       case 'driftwarn': play('quake'); await this.look(e.tiles, 1.05); next(); await L.rumble(b, e.tiles, 1600); return;
       case 'drift': play('quake'); await this.look(e.tiles, 1.1); await L.rumble(b, e.tiles, 700); play('wave'); await b.drift(e.tiles, e.dir, 2600, true, e.n ?? 1); await L.reshape(b, e.land, next); return;
@@ -81,21 +87,22 @@ export class Stage {
       case 'build': {
         const at = e.v ?? e.e, k = e.v ? 'v' : 'e'; if (e.p === me) { next(); play('build'); if (e.pay && !e.setup) void flyHand(e.pay, (r) => seatAt(me, me, r), () => b.spotScreen(at), 45); await b.pop(k, at); return; } if (S.opts.follow && !b.seen(at)) await b.lookSpot(at); if (e.pay && !e.setup) await flyHand(e.pay, (r) => seatAt(e.p, me, r), () => b.spotScreen(at), 55); next(); play('build'); void b.ring(at, COLORS[g.players[e.p].color], g.players[e.p].name); await b.pop(k, at); return;
       }
-      case 'bank': play('trade'); await flyHand(e.give, (r) => seatAt(e.p, me, r), bankAt, 60); await flyHand(e.get, bankAt, (r) => seatAt(e.p, me, r), 60); return;
-      case 'trade': play('trade'); await Promise.all([flyHand(e.give, (r) => seatAt(e.a, me, r), (r) => seatAt(e.b, me, r), 110), flyHand(e.want, (r) => seatAt(e.b, me, r), (r) => seatAt(e.a, me, r), 110)]); return;
-      case 'gift': if (e.why === 'ally') { play('trade'); await flyBacks(e.n, seatAt(e.from, me), seatAt(e.p, me)); } else { play('gain'); await this.gifts({ [e.p]: e.got }, () => this.top()); } return;
+      case 'bank': play('trade'); if (e.p !== me) { await deal(seat(g, e.p), BANK, flat(e.give), flat(e.get)); return; } await flyHand(e.give, (r) => seatAt(e.p, me, r), bankAt, 60); await flyHand(e.get, bankAt, (r) => seatAt(e.p, me, r), 60); return;
+      case 'trade': play('trade'); await deal(seat(g, e.a), seat(g, e.b), flat(e.give), flat(e.want)); return;
+      case 'gift': if (e.why === 'ally') { play('trade'); await deal(seat(g, e.from), seat(g, e.p), backs(e.n)); } else { play('gain'); await this.gifts({ [e.p]: e.got }, () => this.top()); } return;
       case 'perk': case 'bonus': play('good'); if (e.got) await this.gifts({ [e.p]: e.got }, () => this.top()); return;
-      case 'tithe': play('lose'); await flyBacks(e.n, seatAt(e.p, me), bankAt()); return;
+      case 'tithe': play('lose'); if (e.p === me) await flyBacks(e.n, seatAt(me, me), bankAt()); else await deal(seat(g, e.p), CAIRN, backs(e.n)); return;
       case 'grit': play('gain'); await this.gifts({ [e.p]: e.got }, () => this.top()); return;
       case 'clear': play('build'); next(); b.puff(b.pos(e.tile), { n: 26, col: ['#a89888', '#e8d8b8'], spread: 1.2, up: 2.4, out: 1.6, s: 0.13 }); await b.wait(700); return;
       case 'brace': next(); play('good'); return;
-      case 'well': play('magic'); await flyBacks(3, seatAt(e.p, me), mid('well') ?? bankAt(), 110); return;
+      case 'well': { play('magic'); const w = g.tiles.find((t) => t.t === 'L'), to = w ? this.at(w.id) : (mid('well') ?? bankAt()); await (e.pay ? flyHand(e.pay, (r) => seatAt(e.p, me, r), () => to, 110) : flyBacks(3, seatAt(e.p, me), to, 110)); if (w) b.puff(b.pos(w.id, 0.6), { n: 34, col: ['#9affc0', '#d9b8ff', '#ffffff'], spread: 0.4, up: 3.4, out: 0.8, s: 0.1 }); return; }
       case 'calm': play('good'); await flyBacks(3, seatAt(e.p, me), mid('ruin') ?? bankAt(), 110); return;
-      case 'card': { play(e.to === me ? 'bad' : 'magic'); const ts = [e.tile, e.tile2, ...(e.tiles ?? [])].filter((x) => x !== undefined); await b.wait(500); if (ts.length) await b.glowTiles(ts, '#ffd98a', 700); next(); if (e.got) await this.gifts(e.got, () => this.top()); if (e.to >= 0 && e.p >= 0 && e.c === 'flag') await flyBacks(1, seatAt(e.to, me), this.top()); return; }
+      case 'card': { play(e.to === me ? 'bad' : 'magic'); const ts = [e.tile, e.tile2, ...(e.tiles ?? [])].filter((x) => x !== undefined); if (ts.length) void this.look([...new Set(ts)] as number[], 1.1); await reveal(e.c, e.p >= 0 ? seatAt(e.p, me) : this.top()); if (ts.length) await b.glowTiles(ts, '#ffd98a', 700); next(); if (e.got) await this.gifts(e.got, () => this.top()); const [gone, come] = [[...this.gone], [...this.come]]; if (e.c === 'flag') await deal(seat(g, e.to), NOBODY, e.to === me && gone.length === 1 ? gone : backs(1), [], true); else if (e.c === 'tongue') await deal(seat(g, e.p), seat(g, e.to), e.p === me && gone.length === 1 ? gone : e.to === me && come.length === 1 ? come : backs(1), e.p === me && come.length === e.n ? come : e.to === me && gone.length === e.n ? gone : backs(e.n)); else if (e.from?.length) await Promise.all((e.from as number[]).map((p, i) => { const r = p === me ? (gone[0] ?? -1) : e.p === me ? (come[i] ?? -1) : -1; return fly(seatAt(p, me, r), seatAt(e.p, me, r), r, i * 120, { ms: 1000 }); })); return; }
       case 'betray': play('betray'); flash('#b01e1e'); b.shake = 0.12; await b.wait(420); b.shake = 0; return;
-      case 'peeked': if (e.p !== me && e.from !== me) await flyBacks(1, seatAt(e.from, me), seatAt(e.p, me)); return;
-      case 'grudge': play('lose'); if (e.how === 'steal') await flyBacks(1, seatAt(e.to, me), seatAt(e.p, me)); return;
-      case 'pact': case 'pactend': play('good'); return;
+      case 'peeked': if (e.p !== me && e.from !== me) await deal(seat(g, e.from), seat(g, e.p), backs(1), [], true); return;
+      case 'grudge': play('lose'); if (e.how === 'steal' && !rest.some((x) => x.k === 'took')) await deal(seat(g, e.to), seat(g, e.p), backs(1), [], true); return;
+      case 'pact': play('good'); if (sum(e.give ?? []) + sum(e.want ?? [])) await deal(seat(g, e.a), seat(g, e.b), flat(e.give), flat(e.want)); return;
+      case 'pactend': play('good'); if (e.back) await deal(seat(g, e.b), seat(g, e.a), flat(e.back)); return;
       case 'title': case 'first': case 'honour': case 'ambition': case 'crown': play('crown'); next(); if (e.p >= 0) burst(seatAt(e.p, me)); return;
       case 'beacon': play('crown'); { const v = g.builds.find((x) => x.p === e.p && b.vertexOf(x) === e.v); if (v) await this.look([v.tile], 0.9); } next(); await b.pop('v', e.v); burst(seatAt(e.p, me)); return;
       case 'treasure': play('crown'); await this.look([e.tile]); b.puff(b.pos(e.tile, 0.8), { n: 60, col: ['#ffe27a', '#ffffff', '#ffb03a'], up: 4, out: 2.6, s: 0.14 }); await this.gifts({ [e.p]: e.got }, c(e.tile)); return;

@@ -97,7 +97,7 @@ export const trailPot = (a: T.Vector3, m: T.Vector3, b: T.Vector3, c: string, bo
 };
 /** The three stages of a Great Beacon, standing beside its town. */
 export function beacon(stage: number, c: string): { g: T.Group; spin?: T.Object3D } {
-  const g = new T.Group(), P = new Pot(), w = '#ece6d6'; g.position.set(0.5, 0.06, -0.42); P.add(cyl(0.3, 0.38, 9), '#9aa19d', 0, 0.09, 0, [1, 0.2, 1]);
+  const g = new T.Group(), P = new Pot(), w = '#ece6d6'; g.position.set(0.62, 0.02, 0.5); g.scale.setScalar(1.3); P.add(cyl(0.3, 0.38, 9), '#9aa19d', 0, 0.09, 0, [1, 0.2, 1]);
   if (stage === 1) { for (let i = 0; i < 6; i++) { const a = i * 1.05; P.add(box, mix(w, '#9a8f7c', rnd() * 0.5), Math.cos(a) * 0.17, 0.27, Math.sin(a) * 0.17, [0.13, 0.17, 0.1], -a); } for (const a of [0.5, 2.6, 4.7]) P.add(rod, '#7a5a3c', Math.cos(a) * 0.3, 0.42, Math.sin(a) * 0.3, [0.018, 0.7, 0.018]); P.add(box, '#8a6a48', 0, 0.72, 0, [0.55, 0.03, 0.12], 0.5); }
   else { for (let i = 0; i < 4; i++) P.add(cyl(0.2 - i * 0.025, 0.225 - i * 0.025, 9), i % 2 ? c : w, 0, 0.35 + i * 0.32, 0, [1, 0.32, 1], 0, 0, 0, 0.06); P.add(cyl(0.2, 0.17, 9), '#5b4a3c', 0, 1.53, 0, [1, 0.07, 1]); }
   if (stage < 3) { g.add(P.mesh()); return { g }; }

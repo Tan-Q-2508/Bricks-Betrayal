@@ -3,7 +3,7 @@ import { DEFAULTS, MODES } from '../src/engine/defs';
 import { MAPS } from '../src/engine/maps';
 import * as R from '../src/engine/room';
 import * as G from '../src/engine/game';
-import { autoMove, botMove } from '../src/engine/bot';
+import { anyMove, botMove } from '../src/engine/bot';
 import { RuleError } from '../src/engine/types';
 import { rand, randInt } from '../src/engine/rng';
 import { check } from '../scripts/sim';
@@ -47,7 +47,7 @@ describe('whole games through the room clock, with people dropping in and out', 
 describe('secrets', () => {
   it('nobody is ever sent another hand, card, ambition, the traitor, the next disaster or hidden land', () => {
     for (let i = 0; i < 30; i++) {
-      const r = lobbyOf(4 + (i % 3), { mode: i % 3 === 0 ? 'betrayer' : 'standard', fog: true, acts: 'cruel', quickSetup: true }); R.start(r, i * 991); const g = r.game!; for (let k = 0; k < 160 && g.phase !== 'over'; k++) for (let p = 0; p < g.players.length; p++) { const a = botMove(g, p) ?? autoMove(g, p); if (a) { G.act(g, p, a); break; } }
+      const r = lobbyOf(4 + (i % 3), { mode: i % 3 === 0 ? 'betrayer' : 'standard', fog: true, acts: 'cruel', quickSetup: true }); R.start(r, i * 991); const g = r.game!; for (let k = 0; k < 160 && g.phase !== 'over'; k++) { const a = anyMove(g); if (a) G.act(g, ...a); }
       if (g.phase === 'over') continue; const pub: any = R.shared(r, 0, 0), t = JSON.stringify(pub); for (const w of ['"rng"', '"deck"', '"nextSky"', '"token"', 'tok0', '"only"', '"whisper"']) expect(t.includes(w), w).toBe(false);
       pub.game.players.forEach((P: any) => { expect(P.hand).toEqual([0, 0, 0, 0, 0, 0, 0]); expect(P.cards).toEqual([]); expect(P.ambition).toBeNull(); }); expect(pub.game.traitor).toBe(g.exposed ? g.traitor : -1); pub.game.tiles.forEach((x: any, j: number) => { if (g.tiles[j].fog) { expect(x.t).toBe('?'); expect(x.n).toBe(0); } });
       g.players.forEach((P, p) => { const mine: any = R.personal(r, P.name, 0); expect(mine.hand).toEqual(P.hand); expect(mine.traitor).toBe(p === g.traitor); mine.ev.forEach((e: any) => expect(e.only).toContain(p)); });

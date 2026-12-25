@@ -99,6 +99,11 @@ export function botMove(g: Game, p: number): Intent | null {
   const mine = G.offerDone(g, p); if (mine) return mine; if (g.offers.some((o) => o.from === p)) return null; // wait for answers
   const m = mainMove(g, p); if (m) return m; return p === g.turn && !G.isBlitz(g) && !g.pend.length ? { a: 'end' } : null;
 }
+/** The next move anybody would make. Offers get their answers before a turn is ended for someone. */
+export function anyMove(g: Game): [number, Intent] | null {
+  const n = g.players.length; for (let i = 0; i < n; i++) { const p = (i + Math.max(0, g.turn)) % n, a = botMove(g, p); if (a) return [p, a]; }
+  const p = G.waiting(g)[0]; if (p === undefined) return null; const a = autoMove(g, p); return a ? [p, a] : null;
+}
 function mainMove(g: Game, p: number): Intent | null {
   const P = g.players[p], h = P.hand, n = sum(h), can = (k: string, at?: string) => !!G.pickPay(h, G.costOf(g, p, k, at)), r = reach(g, p);
   if (P.free > 0 && r) return { a: r.boat ? 'lane' : 'trail', e: r.e };

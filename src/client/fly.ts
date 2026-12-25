@@ -1,4 +1,5 @@
 // Cards and tokens that travel across the screen, so nothing ever just appears or vanishes.
+import { face, famOf } from './cards';
 import { RCOL } from './colors';
 
 export interface Pt { x: number; y: number }
@@ -28,3 +29,27 @@ export function flyHand(h: number[], from: (res: number) => Pt, to: (res: number
 }
 /** Cards nobody may see. */
 export const flyBacks = (n: number, from: Pt, to: Pt, gap = 80, delay = 0) => Promise.all(Array.from({ length: Math.min(6, n) }, (_, i) => fly(from, to, -1, delay + i * gap)));
+
+/* ------------------------------------------------------------------ centre stage */
+const run = (d: Element, k: Keyframe[], ms: number, delay = 0, easing = 'linear') => { const a = d.animate(k, { duration: ms, delay, easing, fill: 'both' }); a.playbackRate = rate; live.add(a); return a.finished.then(() => {}, () => {}).then(() => { live.delete(a); }); };
+/** Where the open middle of the screen starts, just below the banner. */
+const under = async () => { await new Promise((r) => setTimeout(r, 45)); const b = document.querySelector<HTMLElement>('.banner'); return Math.max(b ? b.offsetTop + b.offsetHeight + ((b.offsetParent as HTMLElement | null)?.getBoundingClientRect().top ?? 0) : 0, 96) + 10; };
+export interface Side { name: string; col?: string; ic?: string; at: (res: number) => Pt | null }
+const esc = (t: string) => t.replace(/[&<>"]/g, (x) => `&#${x.charCodeAt(0)};`), half = (s: Side) => `<span>${s.col ? `<u class="crest" style="--c:${s.col};--s:50px"></u>` : `<u class="dic"><svg viewBox="0 0 24 24"><use href="#i-${s.ic}"/></svg></u>`}<em>${esc(s.name)}</em></span>`;
+/** Two sides, and the cards that change hands between them. They stop in the middle so everyone can read them. */
+export async function deal(a: Side, b: Side, give: number[], want: number[] = [], bad = false): Promise<void> {
+  if (document.hidden) return; const top = await under(), box = document.createElement('div'); box.className = `deal${bad ? ' bad' : ''}`; box.innerHTML = half(a) + '<i></i>' + half(b); box.style.top = `${top}px`; root().append(box);
+  const [A, B] = [...box.querySelectorAll('u')].map((x) => { const r = x.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }), L = box.getBoundingClientRect(), two = give.length > 0 && want.length > 0, still = calm(), all: Promise<unknown>[] = [run(box, [{ opacity: 0, transform: 'translateX(-50%) scale(.86)' }, { opacity: 1, transform: 'translateX(-50%) scale(1)' }], 200, 0, 'cubic-bezier(.2,1.4,.4,1)')];
+  const row = (l: number[], from: Pt, to: Pt, y: number, end: Side) => { const n = Math.min(6, l.length), gap = Math.min(46, (L.width - 190) / Math.max(1, n)); l.slice(0, n).forEach((res, i) => { const d = document.createElement('div'), x = L.left + L.width / 2 + (i - (n - 1) / 2) * gap; d.className = `fc${res < 0 ? ' back' : ''}`; d.style.setProperty('--c', res < 0 ? '#1d5661' : RCOL[res]); d.innerHTML = `<svg viewBox="0 0 24 24"><use href="#i-${res < 0 ? 'crown' : 'r' + res}"/></svg>${i === n - 1 && l.length > n ? `<q>+${l.length - n}</q>` : ''}`; root().append(d); const T = (p: Pt, s: number) => `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%) scale(${s})`, m = { x, y }, e = 'cubic-bezier(.4,0,.2,1)';
+    all.push(run(d, still ? [{ transform: T(m, 1), opacity: 1 }, { transform: T(m, 1), opacity: 1 }] : [{ transform: T(from, 0.3), opacity: 0, easing: e }, { transform: T(m, 1), opacity: 1, offset: 0.27 }, { transform: T(m, 1.04), opacity: 1, offset: 0.62, easing: e }, { transform: T(to, 0.5), opacity: 1, offset: 0.97 }, { transform: T(to, 0.4), opacity: 0 }], 1500, 130 + i * 60).then(() => { d.remove(); const go = still ? null : end.at(res); return go ? fly(to, go, res, 0, { ms: 460 }) : undefined; })); }); };
+  const y = L.top + L.height / 2 - 2; row(give, A, B, two ? y - 28 : y, b); row(want, B, A, y + 28, a);
+  await run(box, [{ opacity: 1 }, { opacity: 1 }], 1500 + 60 * Math.max(give.length, want.length)); void run(box, [{ opacity: 1, transform: 'translateX(-50%) scale(1)' }, { opacity: 0, transform: 'translateX(-50%) scale(.94)' }], 260, 0, 'ease-in').then(() => box.remove()); await Promise.all(all);
+}
+/** A Well card comes out of a player's hand, turns over in the middle of the screen, and is gone. */
+export async function reveal(k: string, from: Pt): Promise<void> {
+  if (document.hidden) return; const top = await under(), d = document.createElement('div'), low = document.querySelector('.dock')?.getBoundingClientRect().top ?? innerHeight, w = Math.min(200, innerWidth * 0.44, (low - top - 12) / 1.42), m = { x: innerWidth / 2, y: (top + low) / 2 }; d.className = 'flip'; d.style.setProperty('--w', `${w}px`); d.innerHTML = `<div class="wface ${famOf(k)}">${face(k)}</div><div class="wback"><svg viewBox="0 0 24 24"><use href="#i-crown"/></svg></div>`; root().append(d);
+  const T = (p: Pt, s: number, r: number) => `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%) perspective(900px) scale(${s}) rotateY(${r}deg)`;
+  if (calm()) await run(d, [{ transform: T(m, 1, 0), opacity: 1 }, { transform: T(m, 1, 0), opacity: 1 }], 1900);
+  else { await run(d, [{ transform: T(from, 0.04, 180) }, { transform: T({ x: (from.x + m.x) / 2, y: (from.y + m.y) / 2 - 60 }, 0.66, 165), offset: 0.45 }, { transform: T(m, 1.07, 0), offset: 0.88 }, { transform: T(m, 1, 0) }], 760, 0, 'cubic-bezier(.3,.1,.3,1)'); await run(d, [{ transform: T(m, 1, 0) }, { transform: T({ x: m.x, y: m.y - 5 }, 1.015, -3) }], 1150, 0, 'ease-in-out'); await run(d, [{ transform: T({ x: m.x, y: m.y - 5 }, 1.015, -3), opacity: 1 }, { transform: T({ x: m.x, y: m.y - 46 }, 1.16, 0), opacity: 0 }], 300, 0, 'ease-in'); }
+  d.remove();
+}

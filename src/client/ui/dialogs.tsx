@@ -1,10 +1,11 @@
 // Choices the whole table is waiting for. Each can be folded away to look at the map first.
 import { useState } from 'preact/hooks';
 import * as G from '../../engine/game';
-import { BEASTS, CARDS, FAM, RN, TNAME, none, sum } from '../../engine/defs';
+import { BEASTS, CARDS, RN, TNAME, none, sum } from '../../engine/defs';
 import { LAWS, LOTS, PERKS } from '../../engine/mods';
 import type { Hand, Pending } from '../../engine/types';
 import { E, act, choose } from '../act';
+import { face, famOf } from '../cards';
 import { RCOL } from '../colors';
 import { Icon } from '../icons';
 import { play } from '../sound';
@@ -32,7 +33,7 @@ function Stir({ g, free }: { g: View; free: boolean }) {
   const pick = (c: number) => { const b = BEASTS[g.creatures[c].k], tiles = l.find((x) => x.c === c)!.tiles; choose({ k: 'stir', t: 't', title: `Where should the ${b.name.replace(/^The /, '')} go?`, hint: b.text, go: 'Send it here', spots: () => tiles.map(String), info: (id) => { const t = g.tiles.find((y) => y.id === +id)!, vs = victims(g, +id), own = G.ownersAt(e, +id).filter((q) => q !== S.me); return `${TNAME[t.t]}${t.n ? `, ${t.n}` : ''}. ${vs.length ? `You take 1 card from ${vs.map((q) => g.players[q].name).join(' or ')}.` : own.length ? 'You can\'t take a card here.' : 'Nobody lives there.'}`; }, done: (id) => { const vs = victims(g, +id); if (vs.length > 1) { aim = { c, tile: +id }; set({ mini: false }); } else send(c, +id); }, cancel: () => set({ mini: false }) }); };
   return <Box t={free ? 'The whistle blows' : 'Send a creature somewhere'} x={free ? 'Any creature goes where you like, and you take 1 card from someone living there.' : 'A 7 wakes the creatures. Pick one, then pick where it goes. You take 1 card from someone living there.'}><div class="opts">{l.map(({ c }) => { const k = g.creatures[c], b = BEASTS[k.k], t = g.tiles.find((y) => y.id === k.tile); return <Opt t={b.name} tag={b.helper ? 'Helper' : undefined} ic="paw" x={<>{b.text}<small>Now at: {t ? TNAME[t.t] : 'sea'}{t?.n ? `, ${t.n}` : ''}</small></>} on={() => pick(c)} />; })}</div></Box>;
 }
-function WellPick({ g }: { g: View }) { return <Box t="The Well offers you two cards" x="Keep one. You can play it from your next turn on."><div class="opts">{(g.my.opts ?? []).map((k: string, i: number) => <Opt t={CARDS[k].name} tag={FAM[CARDS[k].fam]} x={CARDS[k].text} on={() => act({ a: 'wellpick', i })} />)}</div></Box>; }
+function WellPick({ g }: { g: View }) { return <Box t="The Well offers you two cards" x="Keep one. You can play it from your next turn on."><div class="twocards">{(g.my.opts ?? []).map((k: string, i: number) => <button type="button" class={`wface ${famOf(k)}`} aria-label={`${CARDS[k].name}. ${CARDS[k].text}`} style={{ '--i': i } as any} onClick={() => { play('pick'); void act({ a: 'wellpick', i }); }} dangerouslySetInnerHTML={{ __html: face(k) }} />)}</div></Box>; }
 function Vote({ g }: { g: View }) { const a = g.accuse; if (!a) return null; return <Box t={`Is ${g.players[a.who].name} the Betrayer?`} x={`${g.players[a.by].name} thinks so. If most of you say yes and you are right, Ruin drops by 3. If you are wrong, it rises by 2.`} foot={<><Btn k="big" n="No, I trust them" on={() => act({ a: 'vote', yes: false })} /><Btn k="main big" n="Yes" on={() => act({ a: 'vote', yes: true })} /></>} />; }
 function Peek({ g, from }: { g: View; from: number }) {
   const h: Hand = g.my.peek ?? none(); return <Box t={`${g.players[from].name}'s cards`} x="You see everything they hold. Take the one you want." foot={!sum(h) && <Btn k="main big" n="They have nothing" on={() => act({ a: 'pick', res: 0 })} />}><div class="peek">{h.map((n, r) => (n ? <button type="button" class="rc" style={{ '--c': RCOL[r] } as any} aria-label={`Take 1 ${RN[r]}`} onClick={() => { play('card'); void act({ a: 'pick', res: r }); }}><b>{n}</b><Icon n={`r${r}`} s={24} /><small>{RN[r]}</small></button> : null))}</div></Box>;

@@ -1,5 +1,5 @@
 // Handles for automatic play-through tests. Left out of the real build.
-import { autoMove, botMove } from '../engine/bot';
+import { anyMove, autoMove, botMove } from '../engine/bot';
 import * as G from '../engine/game';
 import * as R from '../engine/room';
 import type { Game, GEvent, Intent } from '../engine/types';
@@ -29,7 +29,7 @@ function push() { const since = r!.sent; sock?.room(false, since); r!.sent = R.l
 setInterval(() => { if (!r || hold) return; const now = Date.now(), w = R.nextWake(r, now); if (w && w <= now && R.tick(r, now)) push(); }, 120);
 interface O { map?: string; set?: object; n?: number; seed?: number; steps?: number; me?: number }
 function fresh(o: O, seed: number) { const now = Date.now(); r = R.newRoom('TEST', now); R.join(r, 'Asha', 'x', now); for (let i = 1; i < (o.n ?? 4); i++) R.lobby(r, 'Asha', { do: 'bot' }, now); R.lobby(r, 'Asha', { do: 'set', set: { timer: 0, ...(o.map ? { map: o.map } : {}), ...o.set } }, now); R.start(r, now, seed); return r.game!; }
-const step = (g: Game): [number, Intent] | null => { const n = g.players.length; for (let i = 0; i < n; i++) { const p = (i + g.turn) % n, a = botMove(g, p) ?? autoMove(g, p); if (a) return [p, a]; } return null; };
+const step = anyMove;
 async function join() { const now = Date.now(); R.find(r!, 'Asha')!.conn = false; r!.busy = now; r!.sent = R.lastEvent(r!); (r as any).key = ''; (r as any).pendKey = ''; R.trim(r!); (window as any).WebSocket = Fake; await enter('TEST', 'Asha'); }
 /** Opens a game at the first moment `ok` likes. */
 async function moment(o: O, ok: (g: Game, me: number) => boolean = () => false) { hold = true; for (let s = 0; s < 60; s++) { const g = fresh(o, (o.seed ?? 5) + s * 997), me = R.seatOf(r!, 'Asha'); for (let i = 0; i < (o.steps ?? 900) && g.phase !== 'over'; i++) { if (ok(g, me)) { await join(); hold = false; return true; } const a = step(g); if (!a) break; G.act(g, a[0], a[1]); } if (ok(g, me) || o.steps) { await join(); hold = false; return true; } } return false; }

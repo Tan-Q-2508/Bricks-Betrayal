@@ -11,7 +11,7 @@ const DOING: Record<string, string> = { camp: 'choosing where to put a camp', to
 export function status(g: View): Status {
   const me = S.me, r = S.room!, e = E(g), N = (p: number) => (p === me ? 'you' : (g.players[p]?.name ?? '')), wait = G.waiting(e), mine = wait.includes(me), st = (t: string, sub = '', who = -1, ends = 0): Status => ({ t, sub, who, mine, wait, ends }); const many = (ps: number[], did: string) => `Waiting for ${names([...ps].sort((a, b) => Number(b === me) - Number(a === me)).map(N))} ${did}`;
   if (S.conn === 'retry') return st('Reconnecting…', 'Your seat is kept.'); if (r.paused) return st('Paused', r.host === S.name ? 'Press play in the menu to go on.' : `${r.host} can start the clock again.`);
-  if (g.phase === 'over') return st('The game is over'); const pend = g.pend, by = (k: string) => pend.filter((x) => x.k === k).map((x) => x.p), hint = (p: number) => { const d = S.doing[g.players[p]?.name]; return d && performance.now() - d.at < 30_000 ? (DOING[d.k] ?? '') : ''; };
+  if (g.phase === 'over') return st('The game is over'); if (S.stage === 'round' || S.stage === 'half') return st(S.stage === 'half' ? `Halfway through round ${g.round}` : `Round ${g.round} begins`, S.then < 0 ? '' : S.then === me ? 'Then it is your turn.' : `Then it is ${N(S.then)}'s turn.`); const pend = g.pend, by = (k: string) => pend.filter((x) => x.k === k).map((x) => x.p), hint = (p: number) => { const d = S.doing[g.players[p]?.name]; return d && performance.now() - d.at < 30_000 ? (DOING[d.k] ?? '') : ''; };
   const pe = r.pendEnd, te = r.turnEnd;
   if (pend.length) {
     const p = by('perk'), l = by('law'), b = by('bid'), v = by('vote'), t = by('tithe'), s = pend.find((x) => x.k === 'stir'), w = by('wellpick'), k = pend.find((x) => x.k === 'peek') as any, f = by('fate');
@@ -20,7 +20,7 @@ export function status(g: View): Status {
     if (b.length) return b.includes(me) ? st('Something washed ashore. Place your bid', '', me, pe) : st(many(b, 'to bid'), 'Bids stay secret until everyone is done.', -1, pe);
     if (v.length) return v.includes(me) ? st('Cast your vote', '', me, pe) : st(many(v, 'to vote'), '', -1, pe);
     if (t.length) return t.includes(me) ? st('You hold too many cards. Pay the tithe', '', me, pe) : st(many(t, 'to pay the tithe'), 'A 7 costs a third of a hand that is too full.', -1, pe);
-    if (s) return s.p === me ? st('Send a creature somewhere', '', me, pe) : st(`${N(s.p)} is choosing which creature to move`, hint(s.p) && 'They are looking at the map.', s.p, pe);
+    if (s) return S.stage === 'sent' ? st(s.p === me ? 'Your turn' : `${N(s.p)}'s turn`, '', s.p) : s.p === me ? st('Send a creature somewhere', '', me, pe) : st(`${N(s.p)} is choosing which creature to move`, hint(s.p) && 'They are looking at the map.', s.p, pe);
     if (w.length) return w.includes(me) ? st('Pick your Well card', '', me, pe) : st(`${N(w[0])} is picking a card from the Well`, '', w[0], pe);
     if (k) return k.p === me ? st(`Take a card from ${N(k.from)}`, '', me, pe) : st(`${N(k.p)} is looking through ${k.from === me ? 'your' : `${N(k.from)}'s`} cards`, '', k.p, pe);
     if (f.length) return f.includes(me) ? st('Choose one of your two rolls', '', me, pe) : st(`${N(f[0])} is choosing between two rolls`, '', f[0], pe);

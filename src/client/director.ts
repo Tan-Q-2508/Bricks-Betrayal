@@ -49,6 +49,7 @@ function push(evs: GEvent[], to: View) { if (!evs.length && !running) { S.g = to
 /** Runs a little faster when this screen has fallen behind the table. */
 function tempo(e: GEvent, rest: GEvent[]) { const todo = [e, ...rest, ...queue.flatMap((b) => b.evs)].reduce((a, x) => a + time(x), 0), late = todo - Math.max(0, (S.room?.busy ?? 0) - serverNow()); return late > 2500 ? Math.min(2.6, 1 + (late - 1500) / 5000) : 1; }
 const busy = () => { const g = S.g!; return [...left, ...queue.flatMap((b) => b.evs)].some((e) => !light(e, g)); };
+/* A roll's banner waits a second, so the result is told once the dice have landed. */
 async function go() {
   if (running) return; running = true; const mine = ++run; if (calmDown) await calmDown; if (mine !== run) return;
   while (queue.length && mine === run) {
@@ -56,7 +57,7 @@ async function go() {
     for (let i = 0; i < evs.length && mine === run; i++) {
       const e = evs[i], rest = evs.slice(i + 1), st = S.g!, nx = after(st, e, to, rest, S.me), l = light(e, st), hid = document.hidden, line = say(e, st, S.me), ms = time(e), r = tempo(e, rest); left = evs.slice(i); S.playing = busy(); note([e], { ...st, round: e.k === 'round' ? e.n : st.round });
       if (hid && line && (line.y || BIG.has(e.k)) && !['roll', 'turn'].includes(e.k)) S.away.push(line);
-      if (line && !l && ms >= 300) S.now = { ...line, id: e.id, ms: ms / r, big: BIG.has(e.k) }; else if (line && e.k === 'turn') shout(line, e.id, 2200); else if (l && e.p === S.me) S.now = null; bump();
+      if (line && !l && ms >= 300) { const now = { ...line, id: e.id, ms: ms / r, big: BIG.has(e.k) }; if (e.k === 'roll' && stage && !hid) { S.now = null; setTimeout(() => { if (mine === run && left[0] === e) { S.now = { ...now, ms: now.ms - 1000 / r }; bump(); } }, 1000 / r); } else S.now = now; } else if (line && e.k === 'turn') shout(line, e.id, 2200); else if (l && e.p === S.me) S.now = null; bump();
       if (stage) { stage.rate(r); try { const show = stage.play(e, st, nx, rest); await Promise.race([Promise.all([show, wait(l ? 0 : ms)]), l ? Promise.race([show, wait(520)]) : wait(ms * 2 + 9000)]); } catch (x) { console.error('event', e.k, x); } } else await wait(l ? 0 : Math.min(ms, 1500));
       if (mine !== run) return; S.g = nx; const nextE = rest[0] ?? queue[0]?.evs[0]; if (stage && stage.b.kept && !movesCamera(nextE) && !(e.k === 'build' && nextE?.k === 'build')) void stage.back(); bump();
     }

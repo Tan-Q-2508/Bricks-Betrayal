@@ -1,9 +1,12 @@
 // What the island does for each event: where the camera goes, what moves, and which cards travel.
 import { Board } from './board/board';
 import * as L from './board/land';
+import * as N from './board/nature';
+import * as M from './board/moves';
 import { COLORS } from '../engine/defs';
 import type { GEvent } from '../engine/types';
 import { S, type View } from './store';
+import { BIG } from './say';
 import { play } from './sound';
 import { bankAt, fly, flyBacks, flyHand, landAll, mid, seatAt, setRate, type Pt } from './fly';
 
@@ -20,7 +23,7 @@ export class Stage {
   /** Speeds up or slows down everything that is moving. */
   rate(r: number) { this.b.speed = r; setRate(r); }
   hurry() { this.rate(40); landAll(); }
-  look(ids: number[], tight = 1) { return S.opts.follow && ids.length ? this.b.lookAt(ids, tight) : Promise.resolve(); }
+  look(ids: number[], tight = 1, ms = 800) { return S.opts.follow && ids.length ? this.b.lookAt(ids, tight, ms) : Promise.resolve(); }
   back() { return this.b.unlook(); }
   private at(tile: number): Pt { return this.b.tileScreen(tile); }
   private top(): Pt { return { x: innerWidth / 2, y: Math.max(120, innerHeight * 0.3) }; }
@@ -31,7 +34,7 @@ export class Stage {
   /** Plays one event. `next` puts the state after it on the board; it is always called exactly once. */
   async play(e: GEvent, g: View, to: View, rest: GEvent[]): Promise<void> {
     const b = this.b; let done = false; const mine = ++this.made, next = () => { if (!done) { done = true; if (mine > this.shown) { this.shown = mine; b.sync(to as any); } } };
-    try { await this.run(e, g, to, next, rest); } finally { next(); }
+    b.cover = BIG.has(e.k) ? 122 : 70; try { await this.run(e, g, to, next, rest); } finally { next(); }
   }
   private async run(e: GEvent, g: View, to: View, next: () => void, rest: GEvent[]) {
     const b = this.b, me = S.me, c = (tile: number) => () => this.at(tile), idx = e.c === undefined ? -1 : g.creatures.findIndex((x) => x.k === e.c);
@@ -44,30 +47,30 @@ export class Stage {
         play('dice'); await b.rollDice(e.d[0], e.d[1], 420); if (e.n === 7) { play('bad'); return; } const src = e.src as [number, number, number, number][]; if (!src.length) { next(); return; }
         void b.glowTiles([...new Set(src.map((s) => s[0]))], '#fff3b0', 1000); await b.wait(320); let i = 0; const f: Promise<unknown>[] = []; for (const [t, p, r, n] of src) for (let k = 0; k < Math.min(3, n); k++) f.push(fly(this.at(t), seatAt(p, me, r), r, i++ * (src.length > 12 ? 35 : 70))); if (e.got[me]) setTimeout(() => play('gain'), 350); await Promise.all(f); return;
       }
-      case 'act': await this.act(e, next); await Promise.all([this.gifts(e.got, () => this.top()), this.lost(e.lost, () => this.top())]); return;
-      case 'spread': play('fire'); await this.look([e.tile]); await b.fire([e.tile], 1700); return;
-      case 'erupt': play('boom'); await this.look([e.from, ...e.tiles], 1.1); await b.erupt(e.from, e.tiles); return;
-      case 'cavein': play('quake'); await this.look([e.tile]); await b.quake([e.tile]); return;
+      case 'act': await this.act(e, g, next); await Promise.all([this.gifts(e.got, () => this.top()), this.lost(e.lost, () => this.top())]); return;
+      case 'spread': play('fire'); await this.look([e.tile]); await N.fire(b, [e.tile], 2200); return;
+      case 'erupt': play('boom'); await this.look([e.from, ...e.tiles], 1.1); await N.erupt(b, e.from, e.tiles); return;
+      case 'cavein': play('quake'); await this.look([e.tile]); await L.rumble(b, [e.tile], 700); await N.slide(b, [e.tile], 'cavein'); return;
       case 'ice': case 'sink': play('wave'); await this.look([e.tile]); await b.sink(e.tile); next(); return;
       case 'rise': play('quake'); await this.look([e.tile]); next(); await b.rise(e.tile); return;
-      case 'restore': next(); play('good'); await b.rise(e.tile); return;
+      case 'restore': next(); play('good'); await this.look([e.tile]); await N.refill(b, e.tile); return;
       case 'bloom': play('magic'); await this.look([e.tile]); await L.reshape(b, [{ tile: e.tile, was: 'D', t: e.t, n: e.n, how: 'plain' }], next); return;
       case 'reveal': { play('good'); await L.reveal(b, e.tile, next); if (e.res >= 0) await fly(this.at(e.tile), seatAt(e.p, me, e.res), e.res); return; }
       case 'karma': play('gain'); await this.gifts(e.got, () => this.top()); return;
       case 'heart': play('magic'); { const ts = g.tiles.filter((t) => t.t === 'U').map((t) => t.id); void b.glowTiles(ts, '#c6a2ff', 900); await Promise.all((e.ps as number[]).map((p, i) => fly(this.top(), seatAt(p, me, 6), 6, i * 90))); } return;
       case 'tide': play('wave'); next(); return; case 'night': play('magic'); next(); return; case 'wind': play('wind'); return;
       case 'favour': play('good'); next(); await b.glowTiles(g.tiles.filter((t) => t.t === e.t).map((t) => t.id), '#ffe27a', 900); return;
-      case 'season': play(e.s ? 'good' : 'wind'); await b.weather((['snow', 'gold', 'heat', 'gold'] as const)[e.s], [], 1700); return;
-      case 'river': play('wave'); await b.flood(e.tiles); return;
-      case 'churn': if (e.good) { play('magic'); await Promise.all((e.ps as number[]).map((p, i) => fly(this.top(), seatAt(p, me, 6), 6, i * 90))); } else { play('bad'); await b.flood(g.tiles.filter((t) => t.t === 'F').map((t) => t.id), '#7a3a8a'); } return;
+      case 'season': play(e.s ? 'good' : 'wind'); await N.weather(b, (['snow', 'gold', 'heat', 'gold'] as const)[e.s], [], 2200); return;
+      case 'river': play('wave'); await this.look(e.tiles, 1.1); await N.flood(b, e.tiles, 'river'); return;
+      case 'churn': if (e.good) { play('magic'); await Promise.all((e.ps as number[]).map((p, i) => fly(this.top(), seatAt(p, me, 6), 6, i * 90))); } else { play('bad'); await N.flood(b, g.tiles.filter((t) => t.t === 'F').map((t) => t.id), 'poison'); } return;
       case 'capital': { play('gain'); const m = g.tiles.find((t) => t.mark); if (m) { void b.glowTiles([m.id], '#ffe27a', 900); await this.gifts(e.got, c(m.id)); } return; }
-      case 'helper': if (e.got) { play('good'); const t = g.creatures[idx]?.tile; if (t !== undefined) { void b.roar(idx, e.c); await this.gifts(e.got, c(t)); } } else if (idx >= 0) await b.moveBeast(idx, e.c, e.tile); return;
+      case 'helper': if (e.got) { play('good'); const t = g.creatures[idx]?.tile; if (t !== undefined) { void M.roar(b, idx, e.c); await this.gifts(e.got, c(t)); } } else if (idx >= 0) await M.travel(b, idx, e.c, e.tile); return;
       case 'stirauto': case 'stir': {
-        if (idx < 0) return; await this.look([...new Set([e.from, e.tile])], 1.15); if (!g.creatures[idx].helper) play('beast'); if (e.k === 'stir') await b.roar(idx, e.c); await b.moveBeast(idx, e.c, e.tile); if (e.swap?.length === 2) await L.swapNumbers(b, e.swap[0], e.swap[1], next); next();
+        if (idx < 0) return; const at = g.creatures[idx].tile; await this.look([at], 0.8); if (!g.creatures[idx].helper) play('beast'); if (e.k === 'stir') await M.roar(b, idx, e.c); void this.look([e.tile], 0.8, 1300); await M.travel(b, idx, e.c, e.tile); if (e.swap?.length === 2) await L.swapNumbers(b, e.swap[0], e.swap[1], next); next();
         const f: Promise<unknown>[] = [this.lost(e.lost, c(e.tile))]; if (e.stolen && !rest.some((x) => x.k === 'took')) f.push(flyBacks(1, seatAt(e.victim, me), seatAt(e.p, me))); if (e.poach !== undefined) f.push(fly(this.at(e.tile), seatAt(e.p, me, e.poach), e.poach)); if (e.lost?.[me] || e.victim === me) play('lose'); await Promise.all(f); return;
       }
       case 'took': if (e.res >= 0) { play(e.p === me ? 'gain' : 'lose'); await fly(seatAt(e.from, me, e.from === me ? e.res : -1), seatAt(e.p, me, e.p === me ? e.res : -1), e.res, 0, { ms: 1000, big: true }); } return;
-      case 'drove': if (idx >= 0) { await this.look([e.tile]); play('good'); await b.flee(idx, e.c); } next(); await this.gifts({ [e.p]: e.got }, bankAt); return;
+      case 'drove': if (idx >= 0) { await this.look([e.tile]); play('good'); await M.flee(b, idx, e.c); } next(); await this.gifts({ [e.p]: e.got }, bankAt); return;
       case 'driftwarn': play('quake'); await this.look(e.tiles, 1.05); next(); await L.rumble(b, e.tiles, 1600); return;
       case 'drift': play('quake'); await this.look(e.tiles, 1.1); await L.rumble(b, e.tiles, 700); play('wave'); await b.drift(e.tiles, e.dir, 2600, true, e.n ?? 1); await L.reshape(b, e.land, next); return;
       case 'collide': { const m = e.land.filter((l: any) => l.how === 'peak').map((l: any) => l.tile); play('quake'); await this.look(m); await L.rumble(b, e.tiles, 600); await L.shove(b, e.tiles, e.dir, m); play('boom'); await L.reshape(b, e.land, next); return; }
@@ -100,23 +103,35 @@ export class Stage {
       case 'bids': play(e.win === me ? 'good' : 'trade'); if (e.win >= 0) { await flyHand(e.pay ?? [], (r) => seatAt(e.win, me, r), bankAt, 60); if (e.got) await this.gifts({ [e.win]: e.got }, bankAt); } return;
       case 'raid': play('horn'); await L.raid(b, e.held); play(e.held ? 'good' : 'bad'); await Promise.all([this.lost(e.lost, () => this.top()), this.gifts(e.got, () => this.top())]); return;
       case 'guard': play('tap'); await flyBacks(1, seatAt(e.p, me), mid('raid') ?? this.top()); return;
-      case 'doom': play('boom'); await b.weather('dark', [], 2600); return;
+      case 'doom': play('boom'); await N.weather(b, 'dark', [], 2800); return;
       case 'ruin': play('bad'); return; case 'final': play('horn'); return; case 'accuse': play('bad'); return; case 'verdict': play(e.right ? 'good' : 'bad'); return;
       case 'fates': case 'again': play('dice'); return; case 'round': case 'half': play('tick'); next(); return;
-      case 'over': play('win'); next(); void b.weather('gold', [], 5000); return;
+      case 'over': play('win'); next(); void N.weather(b, 'works', [], 6000); return;
       default: return;
     }
   }
-  private async act(e: GEvent, next: () => void) {
-    const b = this.b, t = e.tiles as number[]; switch (e.act) {
-      case 'quake': play('quake'); await this.look(t, 1.1); await b.quake(t); return; case 'wave': play('wave'); await b.wave(e.dir, t); return;
-      case 'flood': play('wave'); await this.look(t, 1.1); await b.flood(t); return; case 'fire': play('fire'); await this.look(t); await b.fire(t); return;
-      case 'eruption': play('boom'); if (e.from === undefined) return; await this.look([e.from, ...t], 1.1); await b.erupt(e.from, t); return;
-      case 'landslide': play('quake'); await this.look(t); await L.rumble(b, t, 900); next(); play('boom'); await b.quake(t); return;
-      case 'sinkhole': play('quake'); await this.look(t); await b.sink(t[0]); next(); return;
-      case 'drought': play('wind'); await b.weather('heat', t); return; case 'blizzard': play('wind'); await b.weather('snow', t); return; case 'redtide': play('bad'); await b.flood(t, '#b8323a'); return; case 'storm': play('rain'); await b.weather('rain'); return;
-      case 'locusts': play('bad'); await b.weather('swarm'); return; case 'sickness': case 'moors': case 'badblood': play('bad'); await b.weather('dark', t); return;
-      case 'star': play('magic'); await b.weather('stars'); return; default: play('good'); await b.weather('gold', t); return;
+  private async act(e: GEvent, g: View, next: () => void) {
+    const b = this.b, t = e.tiles as number[], food = () => g.tiles.filter((x) => 'GFM'.includes(x.t) && !x.fog).map((x) => x.id); switch (e.act) {
+      case 'quake': play('quake'); await this.look(t, 1.05); await N.quake(b, t); return;
+      case 'wave': play('wave'); await this.look(t, 1.45); await N.wave(b, e.dir, t); return;
+      case 'flood': play('rain'); await this.look(t, 1.1); await N.flood(b, t); return;
+      case 'fire': play('fire'); await this.look(t); await N.fire(b, t); return;
+      case 'eruption': if (e.from === undefined) return; await this.look([e.from, ...t], 1.1); play('boom'); await N.erupt(b, e.from, t); return;
+      case 'landslide': play('quake'); await this.look(t); await L.rumble(b, t, 700); play('boom'); await N.slide(b, t); return;
+      case 'sinkhole': play('quake'); await this.look(t); await N.sinkhole(b, t[0]); return;
+      case 'drought': play('wind'); await this.look(t, 1.2); await N.weather(b, 'heat', t, 3600, 'drought'); return;
+      case 'blizzard': play('wind'); await this.look(t, 1.2); await N.weather(b, 'snow', t, 3800, 'blizzard'); return;
+      case 'redtide': play('bad'); await this.look(t, 1.2); await N.flood(b, t, 'redtide'); return;
+      case 'moors': play('bad'); await this.look(t, 1.1); await Promise.all([N.herd(b, t, true), N.weather(b, 'dark', t, 3200, 'moors')]); return;
+      case 'storm': play('rain'); await N.weather(b, 'rain', [], 3800); return;
+      case 'locusts': play('bad'); await N.weather(b, 'swarm', [], 3600); return;
+      case 'sickness': play('bad'); await N.weather(b, 'sick', [], 3400); return;
+      case 'badblood': play('bad'); await N.weather(b, 'blood', [], 3000); return;
+      case 'star': play('magic'); await N.weather(b, 'stars', [], 3200); return;
+      case 'festival': play('good'); await N.weather(b, 'works', [], 4200); return;
+      case 'calmseas': play('good'); await N.weather(b, 'glitter', [], 3000); return;
+      case 'migration': play('good'); await this.look(t, 1.1); await Promise.all([N.herd(b, t, false), b.glowTiles(t, '#ffe27a', 2400)]); return;
+      default: play('good'); await N.weather(b, 'gold', food(), 3200); return;
     }
   }
 }

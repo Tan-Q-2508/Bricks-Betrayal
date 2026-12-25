@@ -4,6 +4,7 @@ import type { Board, TO } from './board';
 import { isWater, NB } from '../../engine/hex';
 import { V3, back, ease, glow, out, toss, GEO } from './kit';
 import { longship } from './dress';
+import { flames } from './nature';
 import { backRoom, wayRound, type XZ } from '../../engine/crack';
 
 /** Light bubbles up along the crack before the land moves. */
@@ -80,6 +81,6 @@ export async function raid(b: Board, held: boolean) {
     await b.tw(1500, (t) => { ships.forEach(bob); for (const x of shots) { const k = clamp((t - x.at) / 0.3); x.m.visible = k > 0 && k < 1; if (!x.m.visible) continue; x.m.position.lerpVectors(x.from, x.s.m.position, k); x.m.position.y += Math.sin(k * Math.PI) * 2.6 + 0.6 * k; if (Math.random() < 0.3) b.puff(x.m.position.clone(), { n: 1, col: ['#ff8a2a', '#ffd45a'], up: 0.3, out: 0.3, g: 0, life: 0.4, s: 0.09 }); } }); shots.forEach((x) => toss(x.m));
     b.stream(1500, 0.012, () => { const s = ships[Math.floor(Math.random() * n)]; b.puff(s.m.position.clone().setY(0.7), { n: 2, col: ['#ff7a1f', '#ffc23a', '#3a3234'], spread: 0.6, up: 2.2, out: 0.4, g: -0.4, life: 0.8, s: 0.18 }); }); await b.tw(1700, (t) => ships.forEach((s, i) => { const k = clamp(t * 1.4 - (i % 3) * 0.16); s.m.position.y = -2.6 * k * k; s.m.rotation.x = k * 0.9 * (i % 2 ? 1 : -1); s.m.rotation.z = -k * 0.5; }));
   } else {
-    b.shake = 0.12; void b.fire(shore.map((o) => o.t.id), 1900); await b.tw(1900, (t) => { if (t > 0.3) b.shake = 0; ships.forEach(bob); }); await b.tw(1300, (t) => ships.forEach((s) => { s.m.rotation.y = Math.atan2(right.z, -right.x) + Math.PI * clamp(t * 2.6); s.m.position.lerpVectors(s.z, s.a, ease(clamp((t - 0.2) / 0.8))); bob(s); }));
+    b.shake = 0.12; flames(b, shore, 1900); await b.tw(1900, (t) => { if (t > 0.3) b.shake = 0; ships.forEach(bob); }); await b.tw(1300, (t) => ships.forEach((s) => { s.m.rotation.y = Math.atan2(right.z, -right.x) + Math.PI * clamp(t * 2.6); s.m.position.lerpVectors(s.z, s.a, ease(clamp((t - 0.2) / 0.8))); bob(s); }));
   } ships.forEach((s) => toss(s.m)); await b.unlook();
 }

@@ -21,7 +21,7 @@ let scene: typeof import('./scene') | null = null, lock: any = null;
 onRoom((full, s, me) => { onState(full, s, me); auto(); });
 const TELL: Record<string, string> = { trade: 'trade', well: 'well', pacts: 'pacts', build: 'build' };
 /** Tells the stylesheet how tall the moving parts are, so panels never cover each other. */
-function sizes() { const R = document.documentElement.style, h = innerHeight, box = (q: string) => document.querySelector(q)?.getBoundingClientRect(), d = box('.dock'), t = box('.head'), p = box('.players'), put = (k: string, v: number) => { const x = `${Math.round(v)}px`; if (R.getPropertyValue(k) !== x) R.setProperty(k, x); }; put('--dockh', d ? h - d.top : 0); put('--headh', t ? t.bottom + 8 : 64); put('--plh', p ? p.bottom : 160); }
+function sizes() { const R = document.documentElement.style, h = innerHeight, box = (q: string) => document.querySelector(q)?.getBoundingClientRect(), put = (k: string, v: number) => { const x = `${Math.round(v)}px`; if (R.getPropertyValue(k) !== x) R.setProperty(k, x); }; const d = box('.dock'), t = box('.head'); put('--dockh', d ? h - d.top : 0); put('--headh', t ? t.bottom + 8 : 64); const p = box('.players'); put('--plh', p ? p.bottom : 160); }
 function App() {
   useStore(); const game = S.screen === 'game';
   useLayoutEffect(sizes); useEffect(() => { scene?.refresh(); auto(); });

@@ -1,6 +1,6 @@
 // Turns every event into words: what happened, and what it means for the person reading.
 import { ACTS, BEASTS, BUILD_TEXT, CARDS, PACTS, RN, TITLES, TNAME, AMBITIONS, sum } from '../engine/defs';
-import { BEACON, FIRSTS, HONOURS, LAWS, LOTS, PERKS } from '../engine/mods';
+import { FIRSTS, HONOURS, LAWS, LOTS, PERKS } from '../engine/mods';
 import { mapById } from '../engine/maps';
 import type { GEvent, Hand } from '../engine/types';
 import type { View } from './store';
@@ -95,8 +95,8 @@ export function say(e: GEvent, g: View, me: number): Say | null {
     case 'swapn': return { t: 'Two numbers traded places', ic: 'dice' };
     case 'doom': return { t: 'The Last Days have begun', x: 'A disaster every round from now on, and the coast is sinking. Finish what you started.', ic: 'bolt', tone: 'bad' };
     case 'guard': return { t: `${N(e.p)} posted a guard`, x: `${s(e.n, 'guard')} so far.`, ic: 'shield', who: e.p };
-    case 'raid': return e.held ? { t: 'The raiders are beaten back', x: `${e.total} guards against ${e.s}. ${e.top.length === 1 ? `${N(e.top[0])} defended best: 1 renown.` : `${names(e.top.map(N))} defended best: 1 Glimmer each.`}`, ic: 'shield', tone: 'good' } : { t: 'The raiders break through', x: `Only ${s(e.total, 'guard')} against ${e.s}. Whoever posted the fewest lost half their cards.`, y: e.lost[me] !== undefined ? `You lost ${s(e.lost[me], 'card')}.` : me >= 0 ? 'Your cards are safe.' : '', ic: 'shield', tone: 'bad' };
-    case 'beacon': return { t: e.n === 3 ? `${Of(e.p)} beacon is lit` : `${N(e.p)}: ${BEACON[e.n - 1].name.toLowerCase()}`, x: `1 renown${e.won ? ', and 2 more for being the first' : ''}.`, ic: 'beacon', who: e.p, tone: 'gold' };
+    case 'raid': return e.held ? { t: 'The raiders are beaten back', x: `${e.total} guards against ${e.s}. ${e.top.length === 1 ? `${N(e.top[0])} defended best: 1 renown.` : `${names([...e.top].sort((a: number, b: number) => +(b === me) - +(a === me)).map((p: number, i: number) => (i ? n(p) : N(p))))} defended best: 1 Glimmer each.`}`, ic: 'shield', tone: 'good' } : { t: 'The raiders break through', x: `Only ${s(e.total, 'guard')} against ${e.s}. Whoever posted the fewest lost half their cards.`, y: e.lost[me] !== undefined ? `You lost ${s(e.lost[me], 'card')}.` : me >= 0 ? 'Your cards are safe.' : '', ic: 'shield', tone: 'bad' };
+    case 'beacon': return { t: e.n === 3 ? `${Of(e.p)} beacon is lit` : `${N(e.p)} ${e.n === 1 ? 'laid the footing of a lighthouse' : 'raised the lighthouse tower'}`, x: `1 renown${e.won ? ', and 2 more for being the first' : ''}.`, ic: 'beacon', who: e.p, tone: 'gold' };
     default: return null;
   }
   void others;

@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "bricks-and-betrayal",
+  "name": "bnb",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-07",
   // The game's files travel inside the Worker (pack/site.bin, made by "npm run build"), so one upload publishes everything.

@@ -2,7 +2,7 @@
   // Only for checking the live server from the inside: same Worker, plus src/worker/check.ts once a minute.
   // Publish it, read the log, then publish the normal version again (npm run deploy), which stops the clock.
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "bricks-and-betrayal",
+  "name": "bnb",
   "main": "src/worker/check.ts",
   "compatibility_date": "2026-11-07",
   "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },

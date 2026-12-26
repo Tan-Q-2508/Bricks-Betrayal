@@ -1,0 +1,15 @@
+{
+  // Only for the game's first address: it forwards to https://bnb.funplays.workers.dev (see src/worker/old.ts).
+  // Publish with "npx wrangler deploy -c wrangler.old.jsonc". Rarely needed.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "bricks-and-betrayal",
+  "main": "src/worker/old.ts",
+  "compatibility_date": "2026-11-07",
+  // The rooms were handed over to the "bnb" Worker.
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room", "script_name": "bnb" }] },
+  "exports": { "Room": { "type": "durable-object", "state": "transferred", "transferred_to": "bnb" } },
+  "workers_dev": true,
+  "preview_urls": false,
+  "triggers": { "crons": [] },
+  "observability": { "enabled": false }
+}

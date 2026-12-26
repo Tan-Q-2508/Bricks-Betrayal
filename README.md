@@ -16,4 +16,6 @@ npm run build      # type check, then build
 npm run deploy     # build and publish to Cloudflare
 ```
 
-It runs on Cloudflare's free plan: one Worker, and one small server (a Durable Object) per room. There are no environment variables to set. Publishing needs a Cloudflare token, which is never kept in this repository.
+It runs on Cloudflare's free plan: one Worker, and one small server (a Durable Object) per room. There are no environment variables to set. To publish from your own computer, run `npx wrangler login` once and then `npm run deploy`. Cloudflare tokens are never kept in this repository.
+
+The picture that shows up when an invite link is shared is `public/og.jpg`. If the game ever moves to another address, change the two `og:` links in `index.html`.

@@ -6,6 +6,7 @@ import * as R from '../engine/room';
 import type { Game, GEvent, Intent } from '../engine/types';
 import { E, act, choose, confirm, room as lobby, spotNow } from './act';
 import { face } from './cards';
+import * as M from './board/moves';
 import { board, showing } from './director';
 import { enter } from './net';
 import { S, set } from './store';
@@ -45,4 +46,4 @@ async function before(k: string, o: O = {}, ok: (e: GEvent, g: Game, me: number)
   hold = true; for (let s = 0; s < 80; s++) { let g = fresh(o, (o.seed ?? 5) + s * 997); const me = R.seatOf(r!, 'Asha'); for (let i = 0; i < 1100 && g.phase !== 'over'; i++) { const a = step(g, o); if (!a) break; const was = JSON.stringify(g), id = g.nextId; G.act(g, a[0], a[1]); if (g.ev.some((e) => e.id >= id && e.k === k && ok(e, g, me))) { r!.game = g = JSON.parse(was); next = a; await join(); return true; } } } return false;
 }
 function go(only = '') { const [p, a] = next!; R.play(r!, r!.game!.players[p].name, a, Date.now()); if (only) r!.game!.ev = r!.game!.ev.filter((e) => e.id <= r!.sent || only.split(',').includes(e.k)); push(); hold = true; }
-export function expose() { Object.assign(window, { __S: S, __room: lobby, __act: act, __auto: auto, __board: board, __showing: showing, __confirm: confirm, __begin: begin, __moment: moment, __before: before, __go: go, __as: (p: number, a: any) => { R.play(r!, r!.game!.players[p].name, a, Date.now()); push(); }, __free: () => { hold = false; }, __hold: () => { hold = true; }, __set: set, __copy: copy, __r: () => r, __G: G, __face: face, __cards: CARDS }); }
+export function expose() { Object.assign(window, { __S: S, __room: lobby, __act: act, __auto: auto, __board: board, __showing: showing, __confirm: confirm, __begin: begin, __moment: moment, __before: before, __go: go, __as: (p: number, a: any) => { R.play(r!, r!.game!.players[p].name, a, Date.now()); push(); }, __free: () => { hold = false; }, __hold: () => { hold = true; }, __set: set, __copy: copy, __r: () => r, __G: G, __face: face, __cards: CARDS, __M: M }); }

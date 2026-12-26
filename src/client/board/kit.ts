@@ -13,10 +13,15 @@ const non = (g: T.BufferGeometry) => { if (!g.index) return g; let f = flat.get(
 type S3 = number | [number, number, number];
 export class Pot {
   p: number[] = []; c: number[] = [];
+  /** Places where somebody may come to stand [x, z, radius], and what lies there [place, from, to] in the list of points, so it can be cleared away. */
+  spots: [number, number, number][] = []; cuts: [number, number, number][] = []; private whole = false;
+  private note(x: number, z: number, n: number) { this.spots.forEach(([a, b, r], k) => { if (Math.hypot(x - a, z - b) < r) this.cuts.push([k, n, this.p.length]); }); }
+  /** What `f` draws belongs together, like a tree or a hut: it goes or stays as a whole. */
+  thing(x: number, z: number, f: () => void) { if (this.whole) return f(); const n = this.p.length; this.whole = true; f(); this.whole = false; this.note(x, z, n); }
   tri(a: T.Vector3, b: T.Vector3, c: T.Vector3, ca: string, cb = ca, cc = ca) { this.p.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); for (const k of [ca, cb, cc]) { _c.set(k); this.c.push(_c.r, _c.g, _c.b); } }
   add(g0: T.BufferGeometry, col: string, x = 0, y = 0, z = 0, s: S3 = 1, ry = 0, rx = 0, rz = 0, j = 0.1) {
-    const g = non(g0); if (typeof s === 'number') S0.set(s, s, s); else S0.set(...s); M.compose(P0.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S0); const a = g.attributes.position;
-    for (let i = 0; i < a.count; i += 3) { _c.set(col).multiplyScalar(1 + (rnd() - 0.5) * j); for (let k = 0; k < 3; k++) { v.fromBufferAttribute(a as T.BufferAttribute, i + k).applyMatrix4(M); this.p.push(v.x, v.y, v.z); this.c.push(_c.r, _c.g, _c.b); } } return this;
+    const n = this.p.length, g = non(g0); if (typeof s === 'number') S0.set(s, s, s); else S0.set(...s); M.compose(P0.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S0); const a = g.attributes.position;
+    for (let i = 0; i < a.count; i += 3) { _c.set(col).multiplyScalar(1 + (rnd() - 0.5) * j); for (let k = 0; k < 3; k++) { v.fromBufferAttribute(a as T.BufferAttribute, i + k).applyMatrix4(M); this.p.push(v.x, v.y, v.z); this.c.push(_c.r, _c.g, _c.b); } } if (!this.whole) this.note(x, z, n); return this;
   }
   geo() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }
   mesh(m: T.Material = SOLID) { const x = new T.Mesh(this.geo(), m); x.castShadow = x.receiveShadow = true; return x; }

@@ -2,6 +2,7 @@
 import * as T from 'three';
 import type { Board, TO } from './board';
 import { NB, isWater } from '../../engine/hex';
+import { critter } from './moves';
 import { beast4, rock } from './dress';
 import { GEO, Pot, SOLID, V3, canvas, ease, glow, out, rnd, rr, seed, toss } from './kit';
 
@@ -33,11 +34,11 @@ function coat(c: Kind) {
 }
 /** Splits a tile into loose pieces. The rim stays put, so settlements and trails keep their footing. */
 function shatter(g: T.BufferGeometry, how: 'crack' | 'fall', id: number) {
-  seed(id * 5 + 11); const p = g.attributes.position as T.BufferAttribute, brk = new Float32Array(p.count * 3), fall = how === 'fall', n = fall ? 11 : 8, eu = new T.Euler(), v = V3(), c = V3();
+  seed(id * 5 + 11); const p = g.userData.position ? new T.BufferAttribute(g.userData.position as Float32Array, 3) : (g.attributes.position as T.BufferAttribute), brk = new Float32Array(p.count * 3), fall = how === 'fall', n = fall ? 11 : 8, eu = new T.Euler(), v = V3(), c = V3();
   const S = Array.from({ length: n }, (_, i) => { const a = (i / (n - 1)) * 6.283 + rr(-0.3, 0.3), d = i === n - 1 ? 0 : rr(0.75, 1.15); return { x: Math.cos(a) * d, z: Math.sin(a) * d, y: fall ? -rr(1.6, 3) : rr(-0.3, 0.05), q: new T.Quaternion().setFromEuler(eu.set(rr(-1, 1) * (fall ? 0.7 : 0.2), rr(-0.12, 0.12), rr(-1, 1) * (fall ? 0.7 : 0.2))), o: fall ? -0.15 : 0.07 }; });
   for (let i = 0; i < p.count; i += 3) { c.set(0, 0, 0); for (let k = 0; k < 3; k++) c.add(v.fromBufferAttribute(p, i + k)); c.multiplyScalar(1 / 3); let s = S[0], b = 9; for (const x of S) { const d = Math.hypot(x.x - c.x, x.z - c.z); if (d < b) { b = d; s = x; } }
     for (let k = 0; k < 3; k++) { v.fromBufferAttribute(p, i + k); const w = 1 - step(1.32, 1.66, Math.hypot(v.x, v.z)), y0 = 0.5, e = V3(v.x - s.x, v.y - y0, v.z - s.z).applyQuaternion(s.q); brk[(i + k) * 3] = (e.x + s.x * (1 + s.o) - v.x) * w; brk[(i + k) * 3 + 1] = (e.y + y0 + s.y - v.y) * w; brk[(i + k) * 3 + 2] = (e.z + s.z * (1 + s.o) - v.z) * w; } }
-  g.setAttribute('brk', new T.BufferAttribute(brk, 3));
+  g.setAttribute('brk', new T.BufferAttribute(brk, 3)); delete g.userData.brk;
 }
 const SHEET = `uniform float k,t,soft;uniform vec3 col,foam;varying vec2 w,l;
 float n2(vec2 p){return sin(p.x*1.7+sin(p.y*1.3+t*.9))*sin(p.y*1.9+sin(p.x*1.1-t*.7));}
@@ -55,7 +56,7 @@ const PIT = new T.MeshBasicMaterial({ color: '#160e10', side: T.DoubleSide });
 export class Wear {
   k = 0; key: string; private b: Board; private o: TO; private kind: Kind; private c: ReturnType<typeof coat>; private water?: T.Mesh; private pit?: T.Mesh; private rocks: T.Object3D[] = [];
   constructor(b: Board, o: TO, key: string) {
-    this.b = b; this.o = o; this.key = key; const c = (this.kind = KINDS[key] ?? KINDS.quake); this.c = coat(c); if (o.body) { if (c.brk) shatter(o.body.geometry, c.brk, o.t.id); o.body.material = this.c.m; }
+    this.b = b; this.o = o; this.key = key; const c = (this.kind = KINDS[key] ?? KINDS.quake); this.c = coat(c); if (o.body) { if (c.brk) { shatter(o.body.geometry, c.brk, o.t.id); if (o.bare) { o.bare = 0; b.tidy(); } } o.body.material = this.c.m; }
     if (c.water) { this.water = sheet(o, c.water, c.round); o.g.add(this.water); }
     if (c.brk) { this.pit = new T.Mesh(o.shape.clone(), PIT); this.pit.rotation.x = -Math.PI / 2; this.pit.position.y = 0.05; this.pit.scale.setScalar(0.94); o.g.add(this.pit); }
     if (c.pile) { seed(o.t.id + 3); for (let i = 0; i < 6; i++) { const P = new Pot(); for (let j = 0; j < 3; j++) { const a = rnd() * 6.28, d = rr(0.1, 1.15); rock(P, Math.cos(a) * d, o.y + rr(0, 0.25), Math.sin(a) * d, rr(0.22, 0.5), j % 2 ? '#8a7a6e' : '#6e6058'); } const m = P.mesh(); this.rocks.push(m); o.g.add(m); } }
@@ -171,5 +172,5 @@ export async function herd(b: Board, ids: number[], away: boolean, ms = 3000) {
 /** Draws one of everything once, unseen, so nothing stutters the first time it is needed. */
 export function warm(b: Board) {
   const g = new T.Group(), box = new T.BufferGeometry(); box.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 0, 1], 3)); box.setAttribute('normal', new T.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); box.setAttribute('color', new T.Float32BufferAttribute(new Array(12).fill(1), 4)); const thin = box.clone(); thin.setAttribute('color', new T.Float32BufferAttribute(new Array(9).fill(1), 3)); thin.setAttribute('brk', new T.Float32BufferAttribute(new Array(9).fill(0), 3));
-  const o = [...b.tiles.values()][0]; if (!o) return; for (const k of ['quake', 'fire']) { const m = new T.Mesh(thin, coat(KINDS[k]).m); m.receiveShadow = m.castShadow = true; g.add(m); } g.add(new T.Mesh(box, WATERY), sheet(o, ['#fff', '#fff']), new T.Mesh(thin, PIT), new T.Mesh(thin, FLASH), new T.Sprite(new T.SpriteMaterial({ map: soft(), transparent: true, depthTest: false, depthWrite: false, fog: false })), new T.Mesh(thin, glow('#ff6a2a', 2))); g.position.y = -50; b.sc.add(g); void b.ren.compileAsync(g, b.cam, b.sc).catch(() => 0).then(() => g.removeFromParent());
+  const o = [...b.tiles.values()][0]; if (!o) return; for (const k of ['quake', 'fire']) { const m = new T.Mesh(thin, coat(KINDS[k]).m); m.receiveShadow = m.castShadow = true; g.add(m); } const some = ['kraken', 'banshee', 'phoenix'].map((k) => critter(k, 0)); for (const c of some) g.add(c.wrap); g.add(new T.Mesh(box, WATERY), sheet(o, ['#fff', '#fff']), new T.Mesh(thin, PIT), new T.Mesh(thin, FLASH), new T.Sprite(new T.SpriteMaterial({ map: soft(), transparent: true, depthTest: false, depthWrite: false, fog: false })), new T.Mesh(thin, glow('#ff6a2a', 2))); g.position.y = -50; b.sc.add(g); void b.ren.compileAsync(g, b.cam, b.sc).catch(() => 0).then(() => { for (const c of some) toss(c.wrap); g.removeFromParent(); });
 }

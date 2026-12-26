@@ -30,7 +30,7 @@ export function onState(full: boolean, s: Shared, me: PrivateGame) {
   if (fresh) {
     halt(); S.log = []; S.away = []; S.mode = null; S.sheet = ''; const begin = !full || (evs[0]?.k === 'start' && evs.length <= 3); S.screen = 'game';
     if (begin) { S.g = evs.some((e) => e.k === 'landed') ? { ...to, builds: [], roads: [], players: to.players.map((P) => ({ ...P, n: 0, hand: P.hand.map(() => 0) })) } : to; stage?.sync(S.g); push(evs, to); bump(); return; }
-    note(evs, to); S.g = to; stage?.sync(to); void stage?.b.home(true); bump(); return;
+    note(evs, to); if (me.from) { const l = recap(evs.filter((e) => e.id > me.from!), to); if (l.length > 2) S.away = l; } S.g = to; stage?.sync(to); void stage?.b.home(true); bump(); return; // a new device, or the page was reloaded
   }
   const ms = evs.reduce((a, e) => a + time(e), 0); if (full && ms > 11_000) { halt(); S.away = recap(evs, to); note(evs, to); S.g = to; stage?.sync(to); bump(); return; } // back after a longer break: one summary instead of a long replay
   push(evs, to);

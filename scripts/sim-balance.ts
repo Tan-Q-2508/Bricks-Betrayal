@@ -3,7 +3,7 @@ import { DEFAULTS } from '../src/engine/defs';
 import { MAPS } from '../src/engine/maps';
 import * as G from '../src/engine/game';
 import { play } from './sim';
-const [mode = 'standard', N = '200', S = '1', a, b] = process.argv.slice(2); if (a) G.GOAL[0] = +a; if (b) G.GOAL[1] = +b;
+const [mode = 'standard', N = '200', S = '1', a, b] = process.argv.slice(2); if (a) G.COOP.goal.fill(+a); if (b) { G.COOP.ruin.fill(+b); G.COOP.betrayer.fill(+b); }
 const by: Record<string, any> = {}, seed = +S * 100003;
 for (let i = 0; i < +N; i++) {
   const m = MAPS[(i * 11 + +S) % 144]; let k = m.min + (i % (m.max - m.min + 1)); if (mode === 'teams') k = Math.max(4, k + (k % 2)); if (mode === 'betrayer') k = Math.max(4, k);

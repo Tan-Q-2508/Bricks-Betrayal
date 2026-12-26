@@ -39,7 +39,7 @@ function Banner() {
 }
 function Ruin({ g }: { g: View }) {
   const n = G.totalRenown(E(g)); return <div class="ruin" id="ruin"><div class="r1"><span>Ruin <b>{g.ruin}</b> of {g.ruinMax}</span><i><u style={{ width: `${(100 * g.ruin) / Math.max(1, g.ruinMax)}%` }} /></i></div><div class="r2"><span>Renown <b>{n}</b> of {g.goal}</span><i><u style={{ width: `${Math.min(100, (100 * n) / Math.max(1, g.goal))}%` }} /></i></div>
-    <Info t="Saving the island" x={<><p>Together you need {g.goal} renown before Ruin reaches {g.ruinMax}.</p><p>Ruin grows with every disaster and while creatures are awake. Drive creatures off, or calm the island at the Well, to push it back.</p>{g.my.traitor && <p><strong>You are the Betrayer.</strong> You win if Ruin fills up. Nobody knows.</p>}</>} /></div>;
+    <Info t="Saving the island" x={<><p>Together you need {g.goal} renown before Ruin reaches {g.ruinMax}.</p><p>Every disaster adds 1 Ruin. When a new round begins, every creature that is still awake adds 1 more.</p><p>Drive creatures off to slow it down. An offering at the Well can push it back by 1, {g.players.length > 4 ? `${Math.ceil(g.players.length / 4)} times` : 'once'} a round.</p>{g.my.traitor && <p><strong>You are the Betrayer.</strong> You win if Ruin fills up. Nobody knows.</p>}</>} /></div>;
 }
 const TEAM = ['A', 'B', 'C', 'D', 'E'];
 function Players({ g, wait }: { g: View; wait: number[] }) {

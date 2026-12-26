@@ -63,7 +63,7 @@ export interface Game {
   tide: 'low' | 'high' | ''; isNight: boolean; wind: number; turtle: Record<number, { q: number; r: number }>;
   titles: { k: string; p: number; n: number }[]; cairn: Hand;
   final: number; winner: number[]; reason: string;
-  ruin: number; ruinMax: number; goal: number; traitor: number; exposed: boolean; whisper: number; accuse: { by: number; who: number; votes: Record<number, boolean> } | null; accused: number[];
+  ruin: number; ruinMax: number; goal: number; traitor: number; exposed: boolean; whisper: number; calms: number; accuse: { by: number; who: number; votes: Record<number, boolean> } | null; accused: number[];
   blind: boolean; again: boolean; law: string; votes: Record<number, number>; lot: string; bids: Record<number, Hand>; crown: number; firsts: Record<string, number>; honours: string[]; raid: { at: number; guards: Record<number, number> } | null;
   ev: GEvent[]; deadline: number; cine: number;
 }

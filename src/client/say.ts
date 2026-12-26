@@ -12,6 +12,9 @@ const s = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const NAMED = new Set(['Lady Midday', 'Garuda', 'Airavata', 'Cacus', 'Charybdis', 'Pegasus']), MANY = new Set(['Bandits', 'Pirates', 'Dolphins', 'Lemures', 'Lares']);
 /** A creature's name inside a sentence: "the Kraken", "the wolf pack", "Lady Midday". */
 export function beast(k: string, first = false) { const n = BEASTS[k].name.replace(/^The /, ''), low = / [a-z]/.test(n) || ['Bandits', 'Pirates', 'Dolphins'].includes(n) ? n[0].toLowerCase() + n.slice(1) : n, x = NAMED.has(n) ? n : `the ${low}`; return first ? x[0].toUpperCase() + x.slice(1) : x; }
+/** Kinds of land inside a sentence: "all Quarries", "a Quarry". */
+export const PLURAL: Record<string, string> = { W: 'Wildwoods', C: 'Clay Banks', S: 'Quarries', G: 'Grain Terraces', F: 'Fishing Shoals', M: 'Hunting Moors', U: 'Old Ruins' };
+const landA = (t: string) => (/s$/.test(TNAME[t]) || ['O', 'I'].includes(t) ? TNAME[t] : `${/^[AEIOU]/.test(TNAME[t]) ? 'an' : 'a'} ${TNAME[t]}`);
 const HOW: Record<string, string> = { peak: 'a mountain rose', plain: 'fields turned rich', shoal: 'fish moved in', volcano: 'a volcano broke through', clay: 'a hillside slid and left clay', slide: 'a Quarry was buried', gone: '', rise: '' };
 
 /** What a hunter carries home: the creature's own hoard first, then what came from the Cairn. */
@@ -42,7 +45,7 @@ export function say(e: GEvent, g: View, me: number): Say | null {
     case 'tide': return e.t === 'high' ? { t: 'High tide', x: 'Tidal tiles pay nothing for two rounds.', ic: 'wave' } : { t: 'Low tide', x: 'Tidal tiles pay one extra for two rounds.', ic: 'wave' };
     case 'night': return { t: 'Night falls', x: 'Creatures move on their own. Old Ruins pay one extra.', ic: 'moon' };
     case 'wind': return e.w > 0 ? { t: 'Tailwind', x: 'Boat lanes cost only 1 Timber this round.', ic: 'lane' } : { t: 'Headwind', x: 'Boat lanes cost 1 more food this round.', ic: 'lane' };
-    case 'favour': return { t: `${TNAME[e.t]} is favoured`, x: 'It pays one extra this round.', ic: 'star', tone: 'good' };
+    case 'favour': return { t: `${PLURAL[e.t]} are favoured`, x: 'They pay one extra this round.', ic: 'star', tone: 'good' };
     case 'market': return { t: `${RN[e.res]} is in demand`, x: 'The bank takes it at 2 for 1 this round.', ic: 'trade' };
     case 'season': return { t: ['Winter', 'Spring', 'Summer', 'Autumn'][e.s], x: ['Grain pays nothing this round.', 'Venison pays one extra this round.', 'Grain pays one extra this round.', 'Timber pays one extra this round.'][e.s], ic: 'sun' };
     case 'river': return { t: 'The river bursts', x: 'Its tiles pay nothing this round and one extra the next.', ic: 'wave', tone: 'bad' };
@@ -62,9 +65,9 @@ export function say(e: GEvent, g: View, me: number): Say | null {
     case 'turtle': return { t: 'The islands swim', x: 'Everything on them went along.', y: backs, ic: 'wave' };
     case 'sink': return { t: 'The coast slips under', x: 'One empty tile is gone.', y: backs, ic: 'wave', tone: 'bad' };
     case 'rise': return { t: 'New land rises', x: `${TNAME[e.t]}, on ${e.n}.`, ic: 'map', tone: 'good' };
-    case 'bloom': return { t: 'The desert blooms', x: `Barrens turned into ${TNAME[e.t]}, on ${e.n}.`, ic: 'map', tone: 'good' };
-    case 'restore': return { t: `The sinkhole closed`, x: `It came back as ${TNAME[e.t]}.`, ic: 'map' };
-    case 'reveal': return { t: `${N(e.p)} found ${TNAME[e.t]}`, x: e.res >= 0 ? `${N(e.p)} took 1 ${RN[e.res]}.` : '', ic: 'eye', who: e.p };
+    case 'bloom': return { t: 'The desert blooms', x: `Barrens turned into ${landA(e.t)}, on ${e.n}.`, ic: 'map', tone: 'good' };
+    case 'restore': return { t: `The sinkhole closed`, x: `It came back as ${landA(e.t)}.`, ic: 'map' };
+    case 'reveal': return { t: `${N(e.p)} found ${landA(e.t)}`, x: e.res >= 0 ? `${N(e.p)} took 1 ${RN[e.res]}.` : '', ic: 'eye', who: e.p };
     case 'build': return { t: `${N(e.p)} built a ${BUILD_TEXT[e.what].name.toLowerCase()}`, ic: e.what, who: e.p };
     case 'bank': return { t: `${N(e.p)} swapped ${list(e.give)} for ${list(e.get)}`, x: e.fox ? 'With a helper beside the settlement.' : 'With the bank.', ic: 'trade', who: e.p };
     case 'brace': return { t: `${N(e.p)} braced a settlement`, x: 'Disasters pass it by until the end of next round.', ic: 'shield', who: e.p };

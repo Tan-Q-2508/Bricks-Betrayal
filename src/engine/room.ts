@@ -9,7 +9,7 @@ import { RuleError, type Game, type Intent, type Settings } from './types';
 import { privateGame, publicEvents, publicGame } from './view';
 
 export const MAX_PLAYERS = 10, MAX_PEOPLE = 24, GRACE = 20_000, LOBBY_TTL = 30 * 60_000, GAME_TTL = 24 * 3600_000;
-export interface Member { name: string; token: string; color: number; bot: boolean; team: number; conn: boolean; at: number; left: number; watch: boolean }
+export interface Member { name: string; token: string; color: number; bot: boolean; team: number; conn: boolean; at: number; left: number; watch: boolean; /** the last event they saw before they dropped out */ seen?: number }
 export interface Room {
   code: string; members: Member[]; host: string; set: Settings; phase: 'lobby' | 'game'; game: Game | null; gameNo: number; paused: boolean;
   created: number; empty: number; busy: number; turnEnd: number; pendEnd: number; botAt: number; key: string; pendKey: string; forced: number; botQ: number[]; sent: number;
@@ -31,14 +31,14 @@ export function join(r: Room, rawName: unknown, token: string, now: number): { m
   const old = find(r, name);
   if (old) {
     if (old.bot) no('That name is taken by a practice player.'); if (old.conn && old.token !== token) no('That name is in use in this room. If it is you, close the other device first.');
-    const took = old.conn; old.token = token; old.conn = true; old.at = now; old.left = 0; arrived(r, now); return { m: old, took, back: true };
+    const took = old.conn; if (took) old.seen = lastEvent(r); old.token = token; old.conn = true; old.at = now; old.left = 0; arrived(r, now); return { m: old, took, back: true };
   }
   if (r.members.length >= MAX_PEOPLE) no('This room is full.'); const live = r.phase === 'game' && r.game!.phase !== 'over', watch = live || seated(r).length >= MAX_PLAYERS;
   const m: Member = { name, token, color: watch ? 0 : freeColor(r), bot: false, team: 0, conn: true, at: now, left: 0, watch }; r.members.push(m); if (!r.host || !find(r, r.host)?.conn) r.host = name; arrived(r, now); return { m, took: false, back: false };
 }
 function arrived(r: Room, now: number) { if (r.empty) { r.empty = 0; if (r.game) { r.busy = Math.max(r.busy, now) + 1500; restartClocks(r); } } if (!find(r, r.host)?.conn) r.host = people(r)[0]?.name ?? r.host; syncConn(r); }
 export function drop(r: Room, name: string, now: number) {
-  const m = find(r, name); if (!m || !m.conn) return; m.conn = false; m.left = now;
+  const m = find(r, name); if (!m || !m.conn) return; m.conn = false; m.left = now; m.seen = lastEvent(r);
   if (same(r.host, name)) { const next = people(r).sort((a, b) => a.at - b.at)[0]; if (next) r.host = next.name; } if (!people(r).length) r.empty = now; syncConn(r);
 }
 /** Leaving on purpose. In the lobby the seat is given up; in a game it is kept in case you change your mind. */
@@ -78,7 +78,7 @@ export function start(r: Room, now: number, seed = Math.floor(now * 7.13) ^ ((r.
   let map = r.set.map === 'random' ? undefined : mapById(r.set.map);
   if (!map) { const last = r.game?.map, fits = (x: MapInfo[]) => { const y = x.filter((m) => !r.set.mods.some((k) => mapSays(m, k))); return y.length ? y : x; }, pool = fits([mapsFor(n, r.set.realm, r.set.diff), mapsFor(n, r.set.realm), mapsFor(n, '', r.set.diff), mapsFor(n)].find((x) => x.length)!).filter((x, _, a) => a.length < 2 || x.id !== last); map = pool[(seed >>> 3) % pool.length]; }
   let teams = s.map((m) => m.team); if (r.set.mode === 'teams') { const size = r.set.teamSize, nT = n / size, cnt = Array(nT).fill(0), out: number[] = Array(n).fill(-1); s.forEach((m, i) => { if (m.team < nT && cnt[m.team] < size) { out[i] = m.team; cnt[m.team]++; } }); s.forEach((_, i) => { if (out[i] < 0) { const t = cnt.findIndex((c) => c < size); out[i] = t; cnt[t]++; } }); teams = out; s.forEach((m, i) => (m.team = teams[i])); }
-  r.gameNo++; r.game = G.newGame(`${r.code}-${r.gameNo}`, seed, { ...r.set, map: map.id }, s.map((m, i) => ({ name: m.name, color: m.color, bot: m.bot, team: teams[i] }))); r.phase = 'game'; r.paused = false; r.sent = 0; r.busy = now; r.key = ''; r.pendKey = ''; r.forced = -1; r.botAt = 0; r.botQ = []; r.turnEnd = 0; r.pendEnd = 0;
+  r.gameNo++; r.game = G.newGame(`${r.code}-${r.gameNo}`, seed, { ...r.set, map: map.id }, s.map((m, i) => ({ name: m.name, color: m.color, bot: m.bot, team: teams[i] }))); r.phase = 'game'; r.paused = false; r.sent = 0; r.members.forEach((m) => { m.seen = 0; }); r.busy = now; r.key = ''; r.pendKey = ''; r.forced = -1; r.botAt = 0; r.botQ = []; r.turnEnd = 0; r.pendEnd = 0;
   quick(r); syncConn(r); after(r, now);
 }
 /** Quick setup: places every camp at once, as soon as nobody has a power left to choose. */
@@ -132,7 +132,7 @@ export function tick(r: Room, now: number): boolean {
 export function shared(r: Room, now: number, since: number) {
   return { t: 'room', code: r.code, host: r.host, phase: r.phase, set: r.set, paused: r.paused, gameNo: r.gameNo, now, busy: r.busy, turnEnd: r.turnEnd, pendEnd: r.pendEnd, members: r.members.map((m) => ({ name: m.name, color: m.color, bot: m.bot, team: m.team, conn: m.conn || m.bot, watch: m.watch })), game: r.game ? publicGame(r.game) : null, ev: r.game ? publicEvents(r.game, since) : [] };
 }
-export const personal = (r: Room, name: string, since: number) => (r.game ? privateGame(r.game, seatOf(r, name), since) : { i: -1, ev: [] });
+export const personal = (r: Room, name: string, since: number) => (r.game ? { ...privateGame(r.game, seatOf(r, name), since), ...(since ? {} : { from: find(r, name)?.seen ?? 0 }) } : { i: -1, ev: [] });
 export const lastEvent = (r: Room) => (r.game ? r.game.nextId - 1 : 0);
 /** Drops the board pictures that only the next message needed, so they are never saved. */
 export const trim = (r: Room) => { for (const e of r.game?.ev ?? []) if (e.snap) delete e.snap; };

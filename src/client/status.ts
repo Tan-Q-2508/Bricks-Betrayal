@@ -3,7 +3,7 @@ import * as G from '../engine/game';
 import { ACTS, RN, TNAME, sum } from '../engine/defs';
 import { FIRSTS, LAWS } from '../engine/mods';
 import { E } from './act';
-import { names } from './say';
+import { PLURAL, names } from './say';
 import { S, type View } from './store';
 
 export interface Status { t: string; sub?: string; who: number; mine: boolean; wait: number[]; ends: number }
@@ -47,7 +47,7 @@ export function conditions(g: View): Cond[] {
   if (g.isNight) o.push({ k: 'night', ic: 'moon', t: 'Night', h: 'Night', x: 'Creatures move by themselves, and Old Ruins pay double until morning.' });
   if (tw('wind') && g.wind) o.push({ k: 'wind', ic: 'lane', t: g.wind > 0 ? 'Tailwind' : 'Headwind', h: g.wind > 0 ? 'Tailwind' : 'Headwind', x: g.wind > 0 ? 'Boat lanes cost only 1 Timber this round.' : 'Boat lanes cost 1 more food this round.', tone: g.wind > 0 ? 'good' : 'bad' });
   if (tw('seasons')) { const s = R % 4; o.push({ k: 'season', ic: 'sun', t: ['Winter', 'Spring', 'Summer', 'Autumn'][s], h: ['Winter', 'Spring', 'Summer', 'Autumn'][s], x: ['Grain Terraces pay nothing this round.', 'Hunting Moors pay 1 extra Venison this round.', 'Grain Terraces pay 1 extra this round.', 'Wildwoods pay 1 extra Timber this round.'][s], tone: s ? 'good' : 'bad' }); }
-  if (tw('favour') && TNAME[g.sign]) o.push({ k: 'favour', ic: 'star', t: `${TNAME[g.sign]} pays extra`, h: 'Lucky land', x: `Every ${TNAME[g.sign]} pays 1 extra card this round.`, tone: 'good' });
+  if (tw('favour') && TNAME[g.sign]) o.push({ k: 'favour', ic: 'star', t: `${PLURAL[g.sign]} pay extra`, h: 'Lucky land', x: `All ${PLURAL[g.sign]} pay 1 extra card this round.`, tone: 'good' });
   if (tw('market') && g.oneToTwo.length) o.push({ k: 'market', ic: 'trade', t: `${RN[g.oneToTwo[0]]} 2 for 1`, h: 'Market day', x: `The bank gives you 1 card for just 2 ${RN[g.oneToTwo[0]]} this round.`, tone: 'good' });
   if (tw('firsts')) { const l = Object.keys(FIRSTS).filter((k) => !(k in g.firsts)); if (l.length) o.push({ k: 'firsts', ic: 'crown', t: `${l.length} firsts left`, h: 'Race for Firsts', x: `Still worth 1 renown each: ${l.map((k) => FIRSTS[k].toLowerCase()).join(', ')}.` }); }
   if (sum(g.cairn)) o.push({ k: 'cairn', id: 'bank', ic: 'cards', t: `Cairn: ${sum(g.cairn)}`, h: 'The Cairn', x: 'Cards that were paid as a tithe lie here. Whoever drives off a creature takes up to 2 of them.' });

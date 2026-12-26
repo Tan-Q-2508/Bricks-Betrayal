@@ -250,7 +250,10 @@ export const stealRandom = (g: Game, from: number, to: number): number => { cons
 const loseRandom = (g: Game, p: number, set = [...BASIC, GLIM], toCairn = true): number => { const h = g.players[p].hand, n = set.reduce((a, i) => a + h[i], 0); if (!n) return -1; let x = randInt(g, n); for (const i of set) if ((x -= h[i]) < 0) { h[i]--; if (toCairn) g.cairn[i]++; g.players[p].st.robbed++; return i; } return -1; };
 
 /* ------------------------------------------------------------------ setup */
-export const GOAL = [7, 13];
+/** Saving the island together, by number of players: the renown each brings on average, and how much Ruin the island can take. */
+/** The Well can calm the island only a few times a round, so a big table can't pray its way out. */
+export const calmsLeft = (g: Game) => Math.ceil(g.players.length / 4) - g.calms;
+export const COOP = { goal: [0, 5, 5, 6.5, 7, 7, 7, 7, 7, 8, 8], ruin: [0, 34, 34, 26, 20, 14, 13, 12, 13, 10, 10], betrayer: [0, 34, 34, 26, 24, 18, 14, 14, 14, 11, 12] };
 export interface Seat { name: string; color: number; bot: boolean; team: number }
 export function newGame(id: string, seed: number, set: Settings, seats: Seat[]): Game {
   const m = mapById(set.map)!; const s = { rng: seed | 0 }; const { tiles, harbours } = dealMap(m, set.reshuffle ? 1 + randInt(s, 3) : 0);
@@ -262,7 +265,7 @@ export function newGame(id: string, seed: number, set: Settings, seats: Seat[]):
     players: order.map((i, k) => { const x = seats[i]; return { name: x.name, color: x.color, bot: x.bot, conn: true, team: isTeamsSet(set) ? x.team : k, hand: none(), cards: [], grit: 0, free: 0, hunts: 0, ambition: set.ambitions && set.mode !== 'wrath' && set.mode !== 'betrayer' ? { k: am[k % am.length], done: false } : null, grudges: [], muted: 0, fogged: 0, cheapTown: false, kitsune: 0, allBrace: 0, perks: [], bonus: {}, deal: 0, st: { trades: 0, partners: [], well: 0, hits: 0, kept: 0, betrayed: 0, drove: 0, gained: 0, robbed: 0 } }; }),
     round: 0, turn: 0, turnNo: 0, phase: 'setup', setup: { order: [...Array(nP).keys(), ...[...Array(nP).keys()].reverse()], i: 0, step: 'camp', last: '' }, pend: [], offers: [], pacts: [], nextId: 1,
     dice: [0, 0], deck: [], usedCard: false, doubled: -1, acted: false, oneToTwo: [], sky: '', skyTiles: [], nextSky: '', lastSky: '', sign: '', drifts: 0, warn: null, shiftAt: 0, lastShift: '', tide: m.twists.includes('tide') ? 'low' : '', isNight: false, wind: 0, turtle: {},
-    titles: ti.map((k) => ({ k, p: -1, n: 0 })), cairn: none(), final: -1, winner: [], reason: '', ruin: 0, ruinMax: 0, goal: 0, traitor: -1, exposed: false, whisper: 0, accuse: null, accused: [],
+    titles: ti.map((k) => ({ k, p: -1, n: 0 })), cairn: none(), final: -1, winner: [], reason: '', ruin: 0, ruinMax: 0, goal: 0, traitor: -1, exposed: false, whisper: 0, calms: 0, accuse: null, accused: [],
     blind: mod('blind'), again: false, law: '', votes: {}, lot: '', bids: {}, crown: -1, firsts: {}, honours: mod('honours') ? shuffle(s, Object.keys(HONOURS).filter((k) => !(k === 'dealer' && mod('closed')) && !(k === 'bane' && !prey) && !(k === 'storm' && set.acts === 'off') && !ti.some((x) => ({ trade: 'dealer', beast: 'bane', well: 'thirst' } as any)[x] === k))).slice(0, 3) : [], raid: mod('raid') ? { at: 3, guards: {} } : null, ev: [], deadline: 0, cine: 0,
   }; g.rng = s.rng;
   if (isTeams(g)) { // seat teams alternately so allies never play back to back
@@ -271,7 +274,7 @@ export function newGame(id: string, seed: number, set: Settings, seats: Seat[]):
   if (mod('fog') && !m.twists.includes('fog')) shuffle(g, g.tiles.filter((t) => 'WCSGMU'.includes(t.t))).slice(0, Math.round(m.land * 0.34)).forEach((t) => (t.fog = true));
   const hid = g.tiles.filter((t) => t.fog); // deal hidden land afresh, so nobody can look it up
   for (let i = 0; i < 12 && hid.length; i++) { const x = shuffle(g, hid.map((t) => [t.t, t.n] as const)); hid.forEach((t, k) => { [t.t, t.n] = x[k]; }); if (!hid.some((t) => pips(t.n) === 5 && near(g, t).some((o) => pips(o.n) === 5 && o.n))) break; }
-  if (isIsland(g)) { g.goal = Math.round(nP * (GOAL[0] - (nP < 3 ? 2 : nP < 4 ? 0.5 : 0)) + 2); g.ruinMax = GOAL[1] + (nP < 3 ? 6 : 0) + (set.mode === 'betrayer' ? 1 : 0); if (mod('head')) g.goal += nP; if (set.mode === 'betrayer') g.traitor = randInt(g, nP); }
+  if (isIsland(g)) { g.goal = Math.round(nP * COOP.goal[nP] + 2); g.ruinMax = COOP[set.mode === 'betrayer' ? 'betrayer' : 'ruin'][nP]; if (mod('head')) g.goal += nP; if (set.mode === 'betrayer') g.traitor = randInt(g, nP); }
   for (const h of g.harbours) { const t = T(g, h.tile); if (!graph(g).e.get(eid(t.q, t.r, h.e))!.lane) h.inland = true; } if (tw(g, 'turtle')) wakeIslands(g); if (tw(g, 'rift')) g.shiftAt = nP >= 7 ? 1 + randInt(g, 2) : 2 + randInt(g, 3);
   ev(g, 'start', { map: m.id }); if (!g.blind) wake(g);
   if (g.traitor >= 0) ev(g, 'notice', { only: [g.traitor], text: 'You are the Betrayer. Help just enough to stay hidden. You win if Ruin fills.' });
@@ -357,7 +360,7 @@ function raiders(g: Game) {
   const s = raidStrength(g), n = g.players.map((_, p) => g.raid!.guards[p] ?? 0), total = sum(n), held = total >= s, d: any = { s, total, n, held };
   if (held) { const top = Math.max(...n); d.top = n.map((x, p) => (x === top ? p : -1)).filter((p) => p >= 0); if (d.top.length === 1) { const P = g.players[d.top[0]]; P.bonus.shield = (P.bonus.shield ?? 0) + 1; } else { d.got = {}; d.top.forEach((p: number) => { g.players[p].hand[GLIM]++; d.got[p] = one(GLIM); }); } if (isIsland(g)) { g.ruin = Math.max(0, g.ruin - 1); d.now = g.ruin; } }
   else { const low = Math.min(...n); d.lost = {}; n.forEach((x, p) => { if (x !== low) return; const k = Math.floor(sum(g.players[p].hand) / 2); for (let i = 0; i < k; i++) loseRandom(g, p); d.lost[p] = k; }); }
-  g.raid = { at: g.round + 3, guards: {} }; ev(g, 'raid', d); if (!held && isIsland(g)) ruinUp(g, ruinStep(g) + 1);
+  g.raid = { at: g.round + 3, guards: {} }; ev(g, 'raid', d); if (!held && isIsland(g)) ruinUp(g, 2);
 }
 const first = (g: Game, p: number, k: string) => { if (!tw(g, 'firsts') || k in g.firsts || Object.values(g.firsts).filter((x) => x === p).length >= 2) return; g.firsts[k] = p; ev(g, 'first', { p, f: k }); };
 /** Two numbers trade places, without putting two red ones side by side if that can be helped. */
@@ -381,7 +384,7 @@ function endRound(g: Game) {
   }
   g.pacts = g.pacts.filter((x) => x.on);
   for (const t of g.tiles) if (t.hole && t.hole <= g.round) { t.hole = 0; const old = t.t; t.t = pick(g, [...'WCSGM'].filter((c) => c !== old)); t.off = undefined; touchLayout(g); ev(g, 'restore', { tile: t.id, t: t.t }); }
-  if (isIsland(g)) { const r = (g.creatures.some((c) => !c.helper && awake(g, c)) ? ruinStep(g) : 0) + g.whisper; if (r) ruinUp(g, r); g.whisper = 0; }
+  if (isIsland(g)) { const r = g.creatures.filter((c) => !c.helper && awake(g, c)).length + g.whisper; if (r) ruinUp(g, r); g.whisper = 0; g.calms = 0; }
 }
 function startRound(g: Game) {
   g.round++; g.lastSky = g.sky; const act = g.nextSky; g.sky = ''; g.skyTiles = []; g.sign = ''; ev(g, 'round', { n: g.round });
@@ -416,10 +419,9 @@ const touches = (g: Game, p: number, tile: number) => { const t = T(g, tile), o 
 /** With seven or more players a round is long, so the sky turns twice in it. */
 export const halfRound = (g: Game) => (g.players.length >= 7 && !isBlitz(g) ? Math.ceil(g.players.length / 2) : -1);
 function skyFalls(g: Game, act: string) {
-  if (g.round > 1 && act) { strike(g, act); if (isIsland(g) && !ACTS[act].good) ruinUp(g, ruinStep(g)); } else if (g.round > 1 && g.set.acts !== 'off' && !g.sky) ev(g, 'quiet', {});
+  if (g.round > 1 && act) { strike(g, act); if (isIsland(g) && !ACTS[act].good) ruinUp(g, 1); } else if (g.round > 1 && g.set.acts !== 'off' && !g.sky) ev(g, 'quiet', {});
   g.nextSky = planSky(g);
 }
-const ruinStep = (g: Game) => (g.players.length < 5 ? 1 : g.players.length < 8 ? 2 : 3);
 const ruinUp = (g: Game, n: number) => { g.ruin = Math.min(g.ruinMax, g.ruin + n); ev(g, 'ruin', { n, now: g.ruin }); };
 function planSky(g: Game): string {
   if (g.set.acts === 'off') return ''; const doom = tw(g, 'doom') && g.round + 1 >= doomRound(g), odds = doom ? 1 : isIsland(g) ? 0.75 : ACT_ODDS[g.set.acts]; if (rand(g) > odds) return '';
@@ -597,7 +599,7 @@ function doRoll(g: Game, p: number, forced?: number, chosen?: [number, number]) 
   if (tw(g, 'karma') && a === b && !isBlitz(g)) { const lo = g.players.map((P, i) => [sum(P.hand), i]).filter((x) => x[1] !== p).sort((x, y) => x[0] - y[0])[0]?.[1]; const o: Record<number, Hand> = {}; for (const i of [p, lo]) if (i !== undefined && i >= 0) { o[i] = one(drawBasic(g)); gain(g.players[i], o[i]); } ev(g, 'karma', { got: o }); }
   spreadFire(g);
   if (n === 7) {
-    if (isIsland(g)) ruinUp(g, g.players.length > 5 ? 2 : 1);
+    if (isIsland(g)) ruinUp(g, 1);
     if (tw(g, 'heart')) { const ps = g.players.map((_, i) => i).filter((i) => mine(g, i).some((x) => tilesAt(g, vOf(g, x)).some((t) => t.t === 'U' && !t.fog))); ps.forEach((i) => g.players[i].hand[GLIM]++); if (ps.length) ev(g, 'heart', { ps }); }
     for (let i = 0; i < g.players.length; i++) { const h = sum(g.players[i].hand), lim = handLimit(g, i); if (h > lim) { const m = Math.floor(h / 3); if (isBlitz(g)) { const l = none(); for (let k = 0; k < m; k++) l[loseRandom(g, i)]++; ev(g, 'tithe', { p: i, n: m }); } else g.pend.push({ k: 'tithe', p: i, n: m }); } }
     if (isBlitz(g)) { const m = g.creatures.filter((c) => !c.helper && awake(g, c)); if (m.length) roam(g, pick(g, m), false); } else if (legalStir(g, p).length) g.pend.push({ k: 'stir', p });
@@ -661,7 +663,7 @@ const HANDLERS: Record<string, H> = {
   pick(g, p, a, P) { const x = g.pend.find((y) => y.k === 'peek' && y.p === p) as any; need(x, 'Nothing to take'); const h = g.players[x.from].hand; need(sum(h) === 0 || h[a.res] > 0, "They don't have that"); g.pend.splice(g.pend.indexOf(x), 1); if (!sum(h)) return; h[a.res]--; P.hand[a.res]++; ev(g, 'peeked', { p, from: x.from }); ev(g, 'took', { only: [p, x.from], p, from: x.from, res: a.res }); },
   hunt(g, p, a, P) {
     active(g, p); const c = g.creatures[a.c]; need(c && !c.helper, 'Pick a creature'); need(awake(g, c), 'It has already gone quiet'); const d = BEASTS[c.k], pay = pickPay(P.hand, huntCost(g, p, c)); need(pay, `You need ${huntText(g, p, c)}`); payOut(P, pay!); c.sleep = g.round + 1; P.st.drove++; let got = none();
-    for (let i = 0; i < 2 && sum(g.cairn); i++) { let x = randInt(g, sum(g.cairn)); for (let k = 0; k < 7; k++) if ((x -= g.cairn[k]) < 0) { g.cairn[k]--; got[k]++; break; } } if (d.fx === 'hoard') got[GLIM] += 2; gain(P, got); const re = P.hunts < 2; if (re) P.hunts++; if (d.fx === 'heads') c.paid.push({ p, n: 1 }); if (isIsland(g) && g.ruin > 0) g.ruin--; ev(g, 'drove', { p, c: c.k, tile: c.tile, got, renown: re, pay }); first(g, p, 'hunt');
+    for (let i = 0; i < 2 && sum(g.cairn); i++) { let x = randInt(g, sum(g.cairn)); for (let k = 0; k < 7; k++) if ((x -= g.cairn[k]) < 0) { g.cairn[k]--; got[k]++; break; } } if (d.fx === 'hoard') got[GLIM] += 2; gain(P, got); const re = P.hunts < 2; if (re) P.hunts++; if (d.fx === 'heads') c.paid.push({ p, n: 1 }); ev(g, 'drove', { p, c: c.k, tile: c.tile, got, renown: re, pay }); first(g, p, 'hunt');
   },
   grit(g, p, a, P) { active(g, p); if (a.res === undefined) { need(P.grit >= 5, 'You need 5 Grit'); P.grit -= 5; const [x, y] = rollDice(g), { got, src } = produce(g, x + y); ev(g, 'roll', { p, d: [x, y], n: x + y, got, src, grit: true }); return; } need(BASIC.includes(a.res), 'Pick a basic card'); need(P.grit >= 3, 'You need 3 Grit'); P.grit -= 3; P.hand[a.res]++; ev(g, 'grit', { p, got: one(a.res) }); },
   clear(g, p, a, P) { active(g, p); const t = T(g, a.tile); need(t?.slide, 'Nothing to clear there'); need(ownersAt(g, t.id).includes(p), 'You need a settlement beside it'); need(P.hand[2] > 0, 'It costs 1 Stone'); P.hand[2]--; t.slide = false; t.off = undefined; ev(g, 'clear', { p, tile: t.id, pay: one(2) }); },
@@ -674,7 +676,7 @@ const HANDLERS: Record<string, H> = {
   cancel(g, p, a) { g.offers = g.offers.filter((o) => !(o.id === a.id && o.from === p)); },
   gift(g, p, a, P) { active(g, p); need(isTeams(g) && g.players[a.to] && ally(g, p, a.to) && a.to !== p, 'Only to allies'); need(okHand(a.give) && sum(a.give), 'Pick cards'); payOut(P, a.give); gain(g.players[a.to], a.give); ev(g, 'gift', { p: a.to, from: p, n: sum(a.give), why: 'ally' }); },
   // ---- the Well
-  well(g, p, a, P) { active(g, p); need(okHand(a.pay, 1) && sum(a.pay) === wellCost(g, p), `Choose ${wellCost(g, p)} different cards`); if (a.whisper) { need(p === g.traitor && !g.exposed, 'Nobody hears you'); need(!g.whisper, 'You already whispered this round'); } payOut(P, a.pay); P.st.well++; first(g, p, 'well'); if (a.whisper) g.whisper = 1; if (a.calm && isIsland(g)) { g.ruin = Math.max(0, g.ruin - 1); ev(g, 'calm', { p, now: g.ruin, pay: a.pay }); return; } const f = a.pay[GLIM] ? 'hex' : FOODS.reduce((n, i) => n + a.pay[i], 0) * 2 >= sum(a.pay) ? 'hearth' : 'craft', x = drawCard(g, f), y = drawCard(g, f, x); g.pend.push({ k: 'wellpick', p, opts: [x, y] }); ev(g, 'well', { p, fam: f, pay: a.pay }); },
+  well(g, p, a, P) { active(g, p); need(okHand(a.pay, 1) && sum(a.pay) === wellCost(g, p), `Choose ${wellCost(g, p)} different cards`); if (a.whisper) { need(p === g.traitor && !g.exposed, 'Nobody hears you'); need(!g.whisper, 'You already whispered this round'); } if (a.calm && isIsland(g)) need(calmsLeft(g) > 0, 'The island has listened enough this round'); payOut(P, a.pay); P.st.well++; first(g, p, 'well'); if (a.whisper) g.whisper = 1; if (a.calm && isIsland(g)) { g.calms++; g.ruin = Math.max(0, g.ruin - 1); ev(g, 'calm', { p, now: g.ruin, pay: a.pay }); return; } const f = a.pay[GLIM] ? 'hex' : FOODS.reduce((n, i) => n + a.pay[i], 0) * 2 >= sum(a.pay) ? 'hearth' : 'craft', x = drawCard(g, f), y = drawCard(g, f, x); g.pend.push({ k: 'wellpick', p, opts: [x, y] }); ev(g, 'well', { p, fam: f, pay: a.pay }); },
   wellpick(g, p, a, P) { const x = g.pend.find((y) => y.k === 'wellpick' && y.p === p) as any; need(x && x.opts[a.i], 'Pick a card'); P.cards.push({ id: g.nextId++, k: x.opts[a.i], turn: g.turnNo }); g.pend.splice(g.pend.indexOf(x), 1); },
   play(g, p, a, P) { playCard(g, p, a, P); },
   // ---- pacts

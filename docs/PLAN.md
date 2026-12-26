@@ -437,7 +437,7 @@ You left these open, so I decided them. All of them are easy to change.
 
 - Every map, mode, mod and creature, in whole games played by bots through the real screens in Chrome. In the engine behind Safari: one whole game per realm, plus trading, zooming and a full start-to-turn run.
 - Taps on every map at two screen sizes.
-- Full tables of 10 on Cloudflare itself, with players dropping out, switching devices and sending junk. That was before the last visual updates. Since then the same kind of test ran on a local copy of the server, with 4 and 6 players.
+- Full tables of 10 on Cloudflare itself, with players dropping out, switching devices and sending junk. That was before the last visual updates. Since then the same kind of test ran on a local copy of the server, with 4 to 10 players.
 - **Not tested:** a real iPad with real fingers, and a long evening with real people. Bots play sensibly, and people don't.
 
 ---

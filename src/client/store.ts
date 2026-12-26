@@ -14,7 +14,7 @@ export const S = {
   screen: 'home' as 'home' | 'lobby' | 'game', name: '', code: '', room: null as Shared | null, live: null as View | null, g: null as View | null, me: -1, skew: 0,
   conn: 'off' as 'off' | 'on' | 'retry', gone: '', low: false, sheet: '', arg: null as any, mode: null as Mode | null, mini: false, tile: -1,
   now: null as (Say & { id: number; ms: number; big: boolean }) | null, log: [] as { id: number; r: number; s: Say }[], toasts: [] as { id: number; text: string; bad?: boolean }[], doing: {} as Record<string, { k: string; at: number }>,
-  away: [] as Say[], playing: false, stage: '' as '' | 'round' | 'half' | 'sent' | 'votes' | 'paid', then: -1, opts: { sound: true, follow: true, quality: 'auto' as 'auto' | 'high' | 'low', full: true, hints: true },
+  away: [] as Say[], playing: false, stage: '' as '' | 'round' | 'half' | 'sent' | 'votes' | 'paid', then: -1, num: 0, opts: { sound: true, follow: true, quality: 'auto' as 'auto' | 'high' | 'low', full: true, hints: true, moved: false },
 };
 try { Object.assign(S.opts, JSON.parse(localStorage.getItem('bb.opts') ?? '{}')); S.name = localStorage.getItem('bb.name') ?? ''; } catch { /* private mode */ }
 export const keep = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
@@ -26,7 +26,7 @@ export function set(p: Partial<typeof S>) { Object.assign(S, p); bump(); }
 export function setOpt(p: Partial<typeof S.opts>) { Object.assign(S.opts, p); keep('bb.opts', JSON.stringify(S.opts)); bump(); }
 export function useStore() { const [, f] = useState(0); useEffect(() => { const g = () => f((n) => n + 1); subs.add(g); return () => { subs.delete(g); }; }, []); return S; }
 let tid = 1;
-export function toast(text: string, bad = false) { const id = tid++; if (S.toasts.some((t) => t.text === text)) return; S.toasts = [...S.toasts.slice(-2), { id, text, bad }]; bump(); setTimeout(() => { S.toasts = S.toasts.filter((t) => t.id !== id); bump(); }, 3600); }
+export function toast(text: string, bad = false, ms = 3600) { const id = tid++; if (S.toasts.some((t) => t.text === text)) return; S.toasts = [...S.toasts.slice(-2), { id, text, bad }]; bump(); setTimeout(() => { S.toasts = S.toasts.filter((t) => t.id !== id); bump(); }, ms); }
 export const open = (sheet: string, arg: any = null) => set({ sheet, arg });
 export const shutSheet = () => set({ sheet: '', arg: null });
 

@@ -1,12 +1,12 @@
 // The 3D board: draws whatever game state it is given, shows legal spots, and plays effects.
 import * as T from 'three';
-import { MapControls } from 'three/addons/controls/MapControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { COLORS, RN } from '../../engine/defs';
 import { NB, eid, isWater, vid } from '../../engine/hex';
 import type { Tile } from '../../engine/types';
 import { paintIcon } from '../icons';
 import { GEO, Pot, SOLID, V3, back, canvas, cyl, ease, glow, hash, mix, out, plaque, rnd, rr, seed, toss } from './kit';
+import { Hands } from './hands';
 import { DRESS, H, beacon, crownModel, landmark, lights, rock, settlement, trailPot } from './dress';
 import { LOOKS, type Look } from './looks';
 import { makeBeast, type Beast } from './beasts';
@@ -22,30 +22,38 @@ const UP = V3(0, 0.83, 0.56).normalize(), UPV = V3(0, 1, 0), PM = new T.Matrix4(
 const shades = new Map<string, T.Color>(), shade = (c: string) => { let x = shades.get(c); if (!x) shades.set(c, (x = new T.Color(c))); return x; };
 const px = (q: number, r: number) => V3(W * (q + r / 2), 0, 1.5 * R * r), vpos = (id: string) => { const [a, b] = id.split(',').map(Number); return V3((W / 2) * a, 0, (R / 2) * b); };
 const RIM = 'uniform float k,t;uniform vec3 col;varying vec2 l;void main(){vec2 p=abs(l);float d=max(p.x,dot(p,vec2(.5,.866)))/1.68,e=smoothstep(.62,1.,d);gl_FragColor=vec4(mix(col,vec3(1.),e*.45),min(1.,k*1.5)*(.3+.7*e*e));\n#include <colorspace_fragment>\n}';
+/** A place to build: a bright dot. The chosen one is an open ring, so the piece inside it can be seen. */
+const dot = (c: string, open: boolean) => canvas((open ? 'ring' : 'dot') + c, 128, 128, (x) => { const o = (r: number, w: number, s: string) => { x.beginPath(); x.arc(64, 64, r, 0, 7); x.lineWidth = w; x.strokeStyle = s; x.stroke(); }; if (open) { o(52, 17, 'rgba(4,28,32,.8)'); o(52, 9, c); return; } x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fillStyle = 'rgba(4,28,32,.78)'; x.fill(); o(44, 11, c); x.beginPath(); x.arc(64, 64, 25, 0, 7); x.fillStyle = c; x.fill(); });
 export type Mark = { k: 'v' | 'e' | 't'; id: string };
 export interface TO { t: Tile; g: T.Group; sig: string; y: number; plate: number; tag?: T.Sprite; num: number; lit: T.Object3D | null; shape: T.ShapeGeometry; body?: T.Mesh; wear?: Wear }
 interface GameLike { tiles: Tile[]; builds: any[]; roads: any[]; harbours: any[]; creatures: any[]; witch: number; realm: string; map: string; players: any[]; layoutV: number; round: number; warn: any; isNight: boolean; tide: string; sky: string }
 
 export class Board {
-  ren: T.WebGLRenderer; sc = new T.Scene(); cam = new T.PerspectiveCamera(34, 1, 0.5, 320); ctl: MapControls; look!: Look; realm = ''; mapId = '';
+  ren: T.WebGLRenderer; sc = new T.Scene(); cam = new T.PerspectiveCamera(34, 1, 0.5, 320); ctl: Hands; look!: Look; realm = ''; mapId = '';
   sun = new T.DirectionalLight('#fff', 3); hemi = new T.HemisphereLight('#fff', '#333', 1.5); world = new T.Group(); sea!: T.Mesh; seaU: any; dt!: T.DataTexture; span = 40;
   tiles = new Map<number, TO>(); at = new Map<string, Tile>(); corners = new Map<string, { v: T.Vector3; land: boolean }>(); builds = new Map<string, { m: T.Mesh; key: string; ring?: T.Mesh; spin?: T.Object3D }>(); roads = new Map<string, { m: T.Mesh; key: string }>(); harb = new T.Group(); harbKey = '';
-  beasts = new Map<string, Beast & { tile: number; k: string }>(); witch: T.Group | null = null; witchAt = -1; marks: { m: Mark; o: T.Object3D; p: T.Vector3 }[] = []; markCb: ((m: Mark) => void) | null = null; markMeshes = new T.Group(); sel = ''; onTile: ((id: number) => void) | null = null; onMove: (() => void) | null = null;
+  beasts = new Map<string, Beast & { tile: number; k: string }>(); witch: T.Group | null = null; witchAt = -1; marks: { m: Mark; o: T.Object3D; p: T.Vector3 }[] = []; markCb: ((m: Mark, at: number) => void) | null = null; markMeshes = new T.Group(); sel = ''; onTile: ((id: number) => void) | null = null; onMove: (() => void) | null = null;
   tweens = new Set<{ t: number; ms: number; f: (t: number) => void; r: () => void }>(); time = 0; last = 0; busyUntil = 0; shake = 0; radius = 12; centre = V3(); home0 = V3(); speed = 1;
   parts: T.InstancedMesh; pd: { p: T.Vector3; v: T.Vector3; g: number; life: number; max: number; s: number; spin: number; st: number; w: number; c: T.Color }[] = []; emitters = new Set<{ until: number; every: number; acc: number; f: () => void }>(); diceScene = new T.Scene(); diceCam = new T.PerspectiveCamera(30, 1, 0.1, 50); dice: T.Mesh[] = []; diceOn = 0; frames: number[] = []; dpr: number; warnMesh: T.Group | null = null; dead = false; tick0 = 0; quality: 'auto' | 'high' | 'low' = 'auto';
 
   constructor(public host: HTMLElement) {
     const ren = (this.ren = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })); this.dpr = Math.min(devicePixelRatio || 1, 2); ren.setPixelRatio(this.dpr); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.shadowMap.autoUpdate = false; ren.toneMapping = T.ACESFilmicToneMapping; ren.autoClear = false; host.insertBefore(ren.domElement, host.firstChild);
-    const c = (this.ctl = new MapControls(this.cam, ren.domElement)); Object.assign(c, { enableDamping: true, dampingFactor: 0.12, minDistance: 9, maxDistance: 120, maxPolarAngle: 1.18, minPolarAngle: 0.12, screenSpacePanning: false, zoomToCursor: true }); c.addEventListener('start', () => { this.busyUntil = performance.now() + 2500; this.held = Infinity; this.flight++; this.kept = null; this.drag = true; this.onMove?.(); }); c.addEventListener('end', () => { this.drag = false; this.held = performance.now(); this.busyUntil = performance.now() + 1500; }); c.addEventListener('change', () => { if (this.drag && !this.moved) { this.moved = true; this.onFree?.(true); } }); c.addEventListener('change', () => { const t = c.target, m = this.radius * 0.95; const d = V3(t.x - this.centre.x, 0, t.z - this.centre.z); if (d.length() > m) { d.setLength(m); const nx = this.centre.x + d.x, nz = this.centre.z + d.z; this.cam.position.x += nx - t.x; this.cam.position.z += nz - t.z; t.x = nx; t.z = nz; } });
+    this.ctl = new Hands(this.cam, ren.domElement, {
+      start: () => { const now = performance.now(); this.busyUntil = now + 2500; this.held = now + 60_000; this.flight++; this.kept = null; this.onMove?.(); if (!this.turning) this.moved = true; }, end: () => { this.held = performance.now(); this.busyUntil = performance.now() + 1500; },
+      tap: (x, y, finger, at) => this.tap(x, y, finger ? 46 : 30, at), hover: (x, y) => { this.at0 = { x, y }; }, home: () => void this.home(), spins: () => this.turning, calm,
+    });
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.05; this.sc.add(this.hemi, this.sun, this.sun.target, this.world, this.harb, this.markMeshes); this.makeSea();
-    this.parts = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial({ toneMapped: false }), 1400); this.parts.count = 0; this.parts.frustumCulled = false; this.parts.setColorAt(0, new T.Color('#fff')); this.sc.add(this.parts); this.makeDice(); this.input(); this.resize(); addEventListener('resize', this.resize); new ResizeObserver(this.resize).observe(host); document.addEventListener('visibilitychange', () => { this.last = 0; }); requestAnimationFrame(this.frame);
+    this.parts = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial({ toneMapped: false }), 1400); this.parts.count = 0; this.parts.frustumCulled = false; this.parts.setColorAt(0, new T.Color('#fff')); this.sc.add(this.parts); this.makeDice(); this.resize(); addEventListener('resize', this.resize); new ResizeObserver(this.resize).observe(host); document.addEventListener('visibilitychange', () => { this.last = 0; }); requestAnimationFrame(this.frame);
   }
   /** Screen edges taken by panels. The island is framed in what is left. */
   pad = { l: 0, t: 0, r: 0, b: 0 };
   private padKey = '';
-  setPad(p: { l: number; t: number; r: number; b: number }, move = true) { const k = JSON.stringify([p, this.chips, this.host.clientWidth, this.host.clientHeight]); if (k === this.padKey) return; this.padKey = k; this.pad = { ...p }; this.resize(); if (this.turning && this.mapId) this.orbit(); else if (move && this.mapId && !this.kept && !this.moved) void this.home(); }
+  setPad(p: { l: number; t: number; r: number; b: number }, move = true) { const k = JSON.stringify([p, this.chips, this.host.clientWidth, this.host.clientHeight]); if (k === this.padKey) return; this.padKey = k; this.pad = { ...p }; this.resize(); if (this.turning && this.mapId) this.orbit(); else if (move && this.mapId && !this.kept && !this.moved) void this.home(); else if (this.mapId) { const { d, t } = this.fit(); this.ctl.rest = { t, d }; } }
   /** True once a player has moved the camera away from the usual view. */
-  moved = false; drag = false; onFree: ((free: boolean) => void) | null = null;
+  moved = false; private view = ''; onView: ((v: { free: boolean; closer: boolean; further: boolean }) => void) | null = null;
+  watch(f: Board['onView']) { this.onView = f; this.view = ''; this.tellView(); }
+  /** Tells the zoom buttons what still makes sense. */
+  private tellView() { const v = { free: this.moved, closer: this.ctl.canIn, further: this.ctl.canOut }, k = JSON.stringify(v); if (k !== this.view) { this.view = k; this.onView?.(v); } }
   resize = () => { const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight, size = `${w}x${h}x${this.ren.getPixelRatio()}`, same = size === this.size; if (!same) { this.size = size; this.ren.setSize(w, h, false); } this.cam.aspect = this.diceCam.aspect = w / h; const p = this.pad; this.cam.setViewOffset(w, h, (p.r - p.l) / 2, (p.b - p.t) / 2, w, h); this.diceCam.setViewOffset(w, h, (p.r - p.l) / 2, (p.b - p.t) / 2, w, h); const u = Math.max(56, Math.min(92, Math.min(w, h) * 0.1)), D = h / (2 * u * Math.tan((this.diceCam.fov * Math.PI) / 360)); this.diceCam.far = D + 40; this.diceCam.position.copy(UP).multiplyScalar(D); this.diceCam.lookAt(0, 0, 0); this.diceZ = (0.2 * (h - p.t - p.b)) / u / UP.y; this.cam.updateProjectionMatrix(); this.diceCam.updateProjectionMatrix(); this.busyUntil = performance.now() + 500; if (!same && this.mapId) { this.ren.clear(); this.ren.render(this.sc, this.cam); } }; // a new size wipes the picture, so it is drawn again at once
   private size = '';
 
@@ -62,9 +70,9 @@ export class Board {
     if (active && this.quality === 'auto') { this.frames.push(dt); if (this.frames.length >= 50) { const a = this.frames.sort((x, y) => x - y)[25]; this.frames = []; if (a > 0.024 && this.dpr > 0.8) { this.dpr = Math.max(0.75, this.dpr * 0.82); this.ren.setPixelRatio(this.dpr); this.resize(); } } }
     this.seaU.t.value = clock.value = t; for (const b of this.beasts.values()) b.idle(t); if (this.witch) this.witch.children[0].position.y = Math.abs(Math.sin(t * 1.5)) * 0.04; if (this.crown) { this.crown.rotation.y = t * 0.9; this.crown.position.y = this.crown.userData.y + Math.sin(t * 2) * 0.05; } for (const b of this.builds.values()) if (b.spin) b.spin.rotation.y = t * 0.7;
     for (const o of this.tiles.values()) if (o.lit) { if (o.lit.name === 'orb') o.lit.position.y = o.y + 0.85 + Math.sin(t * 1.6) * 0.12; else if (o.lit.name === 'lava') o.lit.scale.x = o.lit.scale.z = 1 + Math.sin(t * 2.3) * 0.05; }
-    if (this.marks.length) { const s = 1 + Math.sin(t * 4) * 0.1; for (const m of this.marks) { const on = m.m.id === this.sel; if ((m.o as any).isSprite) m.o.scale.setScalar((m.m.k === 'e' ? 0.62 : 0.85) * (on ? 1.7 : s)); else ((m.o as T.Mesh).material as any).opacity = on ? 0.75 : 0.3 + 0.12 * Math.sin(t * 4); } }
+    if (this.marks.length) { const s = 1 + Math.sin(t * 4) * 0.1; for (const m of this.marks) { const on = m.m.id === this.sel; if ((m.o as any).isSprite) { const z = m.o as T.Sprite, map = dot(z.userData.col, on); if (z.material.map !== map) { z.material.map = map; z.renderOrder = on ? 8 : 4.6; } z.scale.setScalar(Math.max(m.m.k === 'e' ? 0.62 : 0.85, Math.min(m.m.k === 'e' ? 1.4 : 1.6, (m.m.k === 'e' ? 25 : 30) / this.px1)) * (on ? 1.7 : m.m.id === this.hot ? 1.35 : s)); } else ((m.o as T.Mesh).material as any).opacity = on ? 0.75 : 0.3 + 0.12 * Math.sin(t * 4); } }
     if (this.warnMesh) this.warnMesh.children.forEach((c: any) => (c.material.opacity = c.userData.op * (0.8 + 0.2 * Math.sin(t * 3.2))));
-    if (this.turning) { const d = this.cam.position.clone().sub(this.ctl.target).applyAxisAngle(V3(0, 1, 0), dt * 0.05); this.cam.position.copy(this.ctl.target).add(d); this.busyUntil = now + 200; } this.emit(dt * this.speed); this.ctl.update(); this.tags(); const cp = this.cam.position, sx = this.shake && !calm() ? (Math.random() - 0.5) * this.shake : 0, sy = sx ? (Math.random() - 0.5) * this.shake * 0.6 : 0; cp.x += sx; cp.y += sy;
+    if (this.turning) { const d = this.cam.position.clone().sub(this.ctl.target).applyAxisAngle(V3(0, 1, 0), dt * 0.05); this.cam.position.copy(this.ctl.target).add(d); this.busyUntil = now + 200; } this.emit(dt * this.speed); if (this.ctl.update(dt)) { this.busyUntil = Math.max(this.busyUntil, now + 300); this.held = Math.max(this.held, now); } this.tellView(); this.point(); this.tags(); const cp = this.cam.position, sx = this.shake && !calm() ? (Math.random() - 0.5) * this.shake : 0, sy = sx ? (Math.random() - 0.5) * this.shake * 0.6 : 0; cp.x += sx; cp.y += sy;
     if (active) this.ren.shadowMap.needsUpdate = true; this.ren.clear(); this.ren.render(this.sc, this.cam); cp.x -= sx; cp.y -= sy; if (this.diceOn > 0) { this.ren.clearDepth(); const s = this.ren.shadowMap.needsUpdate; this.ren.render(this.diceScene, this.diceCam); void s; }
   };
   /** Auto lowers the resolution on slow devices; high never does; low saves battery. */
@@ -127,7 +135,8 @@ c*=mix(vec3(.55,.75,1.25),vec3(1.),lum)*lum;c=mix(c,far,smoothstep(45.,130.,L));
   /** Numbers and signs keep a readable size when the camera is far away. */
   tagK = 1;
   sizeTag(s: T.Object3D, k = 1) { const [x, y] = s.userData.base ?? [0.86, 1]; s.scale.set(x * k * this.tagK, y * k * this.tagK, 1); }
-  private tags() { const h = this.host.clientHeight || innerHeight, px1 = h / (2 * Math.tan((this.cam.fov * Math.PI) / 360) * Math.max(1, this.cam.position.distanceTo(this.ctl.target))), k = Math.max(1, Math.min(1.62, 27 / (0.86 * px1))); if (Math.abs(k - this.tagK) < 0.02) return; this.tagK = k; for (const o of this.tiles.values()) if (o.tag) this.sizeTag(o.tag); for (const x of this.harbs) if (x.userData.sign) this.sizeTag(x.userData.sign); }
+  /** How many screen pixels one step on the map is, in the middle of the view. */
+  px1 = 20; private tags() { const h = this.host.clientHeight || innerHeight, px1 = this.px1 = h / (2 * Math.tan((this.cam.fov * Math.PI) / 360) * Math.max(1, this.cam.position.distanceTo(this.ctl.target))), k = Math.max(1, Math.min(1.62, 27 / (0.86 * px1))); if (Math.abs(k - this.tagK) < 0.02) return; this.tagK = k; for (const o of this.tiles.values()) if (o.tag) this.sizeTag(o.tag); for (const x of this.harbs) if (x.userData.sign) this.sizeTag(x.userData.sign); }
   setTag(o: TO, n: number) { if (o.num === n) return; o.num = n; if (o.tag) { o.tag.removeFromParent(); o.tag.material.dispose(); o.tag = undefined; } if (!n) return; const s = new T.Sprite(new T.SpriteMaterial({ map: plaque(n), depthTest: false, fog: false, toneMapped: false })); s.center.set(0.5, 0); s.userData.base = [0.86, 1]; this.sizeTag(s); s.position.set(0, o.y + 0.12, 0.14); s.renderOrder = 5; o.tag = s; o.g.add(s); }
   setOver(o: TO, g: any, fresh = false) {
     const t = o.t, shut = t.fog ? '' : shutWhy(g, t), dead = !!shut || (!t.fog && haunted(g, t)), rich = !shut && t.rich && t.rich.from <= g.round && t.rich.to >= g.round ? 'rich' : '', key = shut || rich; if (o.tag) o.tag.material.color.set(dead ? '#7d8a8c' : '#ffffff'); const was = o.wear; if (key === (was?.key ?? '')) { if (was && was.k < 1) was.set(1); return; } o.wear = undefined; const now = fresh || this.instant; if (was) { if (now) was.off(); else void was.fade(); } if (!key) return;
@@ -135,7 +144,7 @@ c*=mix(vec3(.55,.75,1.25),vec3(1.),lum)*lum;c=mix(c,far,smoothstep(45.,130.,L));
   }
   /** Lights up a tile: a soft wash with a bright rim. Change `material.opacity` to fade it. */
   lay(o: TO, col: string, op: number) { const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { k: { value: op }, col: { value: new T.Color(col) }, t: clock }, vertexShader: 'varying vec2 l;void main(){l=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: RIM }), m = new T.Mesh(o.shape.clone(), mat); mat.opacity = op; m.onBeforeRender = () => { mat.uniforms.k.value = mat.opacity; }; m.rotation.x = -Math.PI / 2; m.position.y = o.y + 0.1; m.renderOrder = 3; o.g.add(m); return m; }
-  measure(fresh: boolean) { const b = new T.Box3(); for (const o of this.tiles.values()) if (!isWater(o.t.t)) b.expandByPoint(o.g.position); b.getCenter(this.centre); this.centre.y = 0; this.radius = 0; for (const o of this.tiles.values()) if (!isWater(o.t.t)) this.radius = Math.max(this.radius, o.g.position.distanceTo(this.centre)); this.radius += 2.4; this.span = Math.max(24, Math.hypot(this.centre.x, this.centre.z) + this.radius + 14); this.seaU.span.value = this.span; const s = this.sun.shadow.camera, r = this.radius + 2; Object.assign(s, { left: -r, right: r, top: r, bottom: -r, near: 1, far: r * 5 }); s.updateProjectionMatrix(); this.sun.position.copy(this.centre).add(V3(-0.62, 1, 0.42).normalize().multiplyScalar(r * 2.4)); this.sun.target.position.copy(this.centre); void fresh; }
+  measure(fresh: boolean) { const b = new T.Box3(); for (const o of this.tiles.values()) if (!isWater(o.t.t)) b.expandByPoint(o.g.position); b.getCenter(this.centre); this.centre.y = 0; this.radius = 0; for (const o of this.tiles.values()) if (!isWater(o.t.t)) this.radius = Math.max(this.radius, o.g.position.distanceTo(this.centre)); this.radius += 2.4; this.ctl.centre.copy(this.centre); this.ctl.reach = this.radius * 0.95; this.span = Math.max(24, Math.hypot(this.centre.x, this.centre.z) + this.radius + 14); this.seaU.span.value = this.span; const s = this.sun.shadow.camera, r = this.radius + 2; Object.assign(s, { left: -r, right: r, top: r, bottom: -r, near: 1, far: r * 5 }); s.updateProjectionMatrix(); this.sun.position.copy(this.centre).add(V3(-0.62, 1, 0.42).normalize().multiplyScalar(r * 2.4)); this.sun.target.position.copy(this.centre); void fresh; }
   pieceY(v: string) { return Math.max(this.corner(v).v.y, 0.2); }
   anchor(tile: number) { const o = this.tiles.get(tile); return o ? o.g : this.world; }
   syncPieces(g: GameLike) {
@@ -170,9 +179,9 @@ c*=mix(vec3(.55,.75,1.25),vec3(1.),lum)*lum;c=mix(c,far,smoothstep(45.,130.,L));
   }
 
   /* ---------------------------------------------------------------- choosing spots */
-  setMarks(ms: Mark[], cb: ((m: Mark) => void) | null, color = '#ffffff') {
+  setMarks(ms: Mark[], cb: ((m: Mark, at: number) => void) | null, color = '#ffffff') {
     for (const m of this.marks) if ((m.o as any).isMesh) toss(m.o); while (this.markMeshes.children.length) toss(this.markMeshes.children[0]); this.marks = []; this.markCb = cb; this.sel = ''; this.busyUntil = performance.now() + 400;
-    for (const m of ms) { if (m.k === 't') { const o = this.tiles.get(+m.id); if (!o) continue; const l = this.lay(o, color, 0.35); this.marks.push({ m, o: l, p: o.g.position.clone().setY(o.y) }); continue; } const p = m.k === 'v' ? this.corner(m.id).v.clone() : m.id.split('|').map((v) => this.corner(v).v).reduce((a, b) => a.clone().lerp(b, 0.5)).clone(); p.y = Math.max(p.y, 0.2) + 0.2; const s = new T.Sprite(new T.SpriteMaterial({ map: canvas('dot' + color, 96, 96, (x) => { x.beginPath(); x.arc(48, 48, 40, 0, 7); x.fillStyle = 'rgba(4,28,32,.55)'; x.fill(); x.beginPath(); x.arc(48, 48, 30, 0, 7); x.lineWidth = 11; x.strokeStyle = color; x.stroke(); x.beginPath(); x.arc(48, 48, 13, 0, 7); x.fillStyle = color; x.fill(); }), depthTest: false, fog: false, toneMapped: false })); s.position.copy(p); s.renderOrder = 8; this.markMeshes.add(s); this.marks.push({ m, o: s, p }); }
+    for (const m of ms) { if (m.k === 't') { const o = this.tiles.get(+m.id); if (!o) continue; const l = this.lay(o, color, 0.35); this.marks.push({ m, o: l, p: o.g.position.clone().setY(o.y) }); continue; } const p = m.k === 'v' ? this.corner(m.id).v.clone() : m.id.split('|').map((v) => this.corner(v).v).reduce((a, b) => a.clone().lerp(b, 0.5)).clone(); p.y = Math.max(p.y, 0.2) + 0.2; const s = new T.Sprite(new T.SpriteMaterial({ map: dot(color, false), depthTest: false, fog: false, toneMapped: false })); s.userData.col = color; s.position.copy(p); s.renderOrder = 4.6; /* the numbers stay readable on top */ this.markMeshes.add(s); this.marks.push({ m, o: s, p }); }
   }
   ghosted: T.Mesh | null = null;
   /** A see-through preview of the piece at the chosen spot. */
@@ -187,15 +196,31 @@ c*=mix(vec3(.55,.75,1.25),vec3(1.),lum)*lum;c=mix(c,far,smoothstep(45.,130.,L));
   screen(p: T.Vector3) { const v = p.clone().project(this.cam), r = this.ren.domElement.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; }
   tileScreen(id: number) { const o = this.tiles.get(id); return this.screen(o ? o.g.position.clone().setY(o.y + 0.8) : this.centre); }
   spotScreen(id: string) { const vs = id.split('|').map((v) => this.corner(v).v); return this.screen(vs.length > 1 ? vs[0].clone().lerp(vs[1], 0.5) : vs[0]); }
-  input() {
-    const el = this.ren.domElement; let d: { x: number; y: number; t: number; id: number } | null = null, multi = false; el.addEventListener('pointerdown', (e) => { if (d) multi = true; else { d = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; multi = false; } }); addEventListener('pointercancel', () => { d = null; });
-    el.addEventListener('pointerup', (e) => { const s = d; d = null; if (!s || multi || Math.hypot(e.clientX - s.x, e.clientY - s.y) > 11 || performance.now() - s.t > 700) return; this.tap(e.clientX, e.clientY, e.pointerType === 'mouse' ? 30 : 46); });
+  /** The spot nearest to a finger or pointer, if one is close enough. */
+  private nearest(x: number, y: number, reach: number) { let best: (typeof this.marks)[0] | null = null, bd = reach, next = Infinity; const tile = this.under(x, y); for (const m of this.marks) { if (m.m.k === 't') { if (tile === +m.m.id) return { best: m, bd: 0, next, tile }; continue; } const s = this.screen(m.p), d = Math.hypot(s.x - x, s.y - y); if (d < bd) { next = best ? bd : next; bd = d; best = m; } else if (d < next) next = d; } return { best, bd, next, tile }; }
+  /** Said when a tap finds none of the marked spots. */
+  onMiss: (() => void) | null = null;
+  tap(x: number, y: number, reach: number, at = performance.now()) {
+    const { best, bd, next, tile } = this.nearest(x, y, reach);
+    if (!this.marks.length || !this.markCb) { this.onTile?.(tile); return; } if (!best) { this.onMiss?.(); return; }
+    if (best.m.id !== this.sel && best.m.k !== 't' && reach > 40 && next - bd < 9 && this.gap(best) < 22 && this.ctl.canIn) { const g = this.gap(best); this.ctl.zoom(Math.max(0.3, g / 46), best.p); this.onNear?.(); return; } // too close together for a finger: go nearer first
+    this.select(best.m.id); this.markCb(best.m, at);
   }
-  tap(x: number, y: number, reach: number) {
-    let best: (typeof this.marks)[0] | null = null, bd = reach; const tile = this.under(x, y); for (const m of this.marks) { if (m.m.k === 't') { if (tile === +m.m.id) { best = m; break; } continue; } const s = this.screen(m.p), d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = m; } }
-    if (best && this.markCb) { this.select(best.m.id); this.markCb(best.m); } else if (tile >= 0) this.onTile?.(tile);
+  onNear: (() => void) | null = null;
+  /** The + and - buttons: towards the chosen spot, or else the middle of the view. */
+  nearer(f: number) { const m = this.sel ? this.marks.find((x) => x.m.id === this.sel) : null; this.ctl.zoom(f, m?.p); }
+  /** How far the next spot is on the screen. */
+  private gap(a: (typeof this.marks)[0]) { const s = this.screen(a.p); let d = Infinity; for (const m of this.marks) if (m !== a) { const q = this.screen(m.p); d = Math.min(d, Math.hypot(q.x - s.x, q.y - s.y)); } return d; }
+  /* A mouse shows beforehand what a click would do. */
+  private at0: { x: number; y: number } | null = null; private hot = '';
+  private point() { const a = this.at0; if (!a) return; this.at0 = null; if (a.x < 0) { this.hot = ''; return; } const pick = this.marks.length > 0 && !!this.markCb, k = this.nearest(a.x, a.y, 30); this.hot = pick && k.best ? k.best.m.id : ''; if (this.hot) this.busyUntil = Math.max(this.busyUntil, performance.now() + 300); this.ren.domElement.style.cursor = pick ? (k.best ? 'pointer' : '') : k.tile >= 0 && !this.turning ? 'pointer' : 'grab'; }
+  /** The tile a finger is on. What it touches counts: a number, a creature's head or a mountain top, not the ground far behind it. */
+  under(x: number, y: number) {
+    const r = this.ren.domElement.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), this.cam); const shown = (o: T.Object3D | null): boolean => !o || (o.visible && shown(o.parent)), hits = (o: T.Object3D) => ray.intersectObject(o, true).find((h) => shown(h.object));
+    for (const [id, o] of this.tiles) if (o.tag && ray.intersectObject(o.tag, false).length) return id; for (const h of this.harbs) if (h.userData.sign && ray.intersectObject(h.userData.sign, false).length) return h.userData.tile as number;
+    let b = -1, bd = Infinity; for (const [id, o] of this.tiles) { const h = hits(o.g); if (h && h.distance < bd) { bd = h.distance; b = id; } } if (b >= 0) return b;
+    const p = ray.ray.intersectPlane(new T.Plane(V3(0, 1, 0), -0.5), V3()); if (!p) return -1; bd = 1.8; for (const [id, o] of this.tiles) { const d = Math.hypot(o.g.position.x - p.x, o.g.position.z - p.z); if (d < bd) { bd = d; b = id; } } return b;
   }
-  under(x: number, y: number) { const r = this.ren.domElement.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), this.cam); const p = ray.ray.intersectPlane(new T.Plane(V3(0, 1, 0), -0.5), V3()); if (!p) return -1; let b = -1, bd = 1.8; for (const [id, o] of this.tiles) { const d = Math.hypot(o.g.position.x - p.x, o.g.position.z - p.z); if (d < bd) { bd = d; b = id; } } return b; }
 
   /* ---------------------------------------------------------------- camera */
   /** How close the camera can come with everything in view, and where it has to look so that sits in the middle of the free space. */
@@ -224,20 +249,20 @@ c*=mix(vec3(.55,.75,1.25),vec3(1.),lum)*lum;c=mix(c,far,smoothstep(45.,130.,L));
   }
   /** The mist starts behind the island however far the camera has to stand, so big maps on small screens stay clear. */
   far = 0; mist(d = this.far) { this.far = d; this.ctl.maxDistance = Math.max(70, d * 1.3); const f = this.sc.fog as T.Fog | null, x = Math.max(0, d - 42); if (f && this.look) { f.near = this.look.fog[0] + x; f.far = this.look.fog[1] + x; } }
-  home(now = false) { const { d, t } = this.fit(), c = t.clone().add(UP.clone().multiplyScalar(d)); this.mist(d); this.home0.copy(c); this.kept = null; if (this.moved) { this.moved = false; this.onFree?.(false); } if (now) { this.flight++; this.ctl.target.copy(t); this.cam.position.copy(c); this.ctl.update(); return Promise.resolve(); } return this.fly(t, c, 900); }
+  home(now = false) { const { d, t } = this.fit(), c = t.clone().add(UP.clone().multiplyScalar(d)); this.mist(d); this.home0.copy(c); this.kept = null; this.ctl.rest = { t: t.clone(), d }; this.moved = false; if (now) { this.flight++; this.ctl.target.copy(t); this.cam.position.copy(c); this.ctl.update(); return Promise.resolve(); } return this.fly(t, c, 900); }
   /** The opening: from far out at sea, round the island, down to the table view. */
   intro() { const { d, t } = this.fit(), n = ++this.flight, p = V3(); this.mist(d); this.ctl.maxDistance = d * 1.8; this.kept = null; return this.tw(2700, (k) => { if (n !== this.flight) return; const s = ease(k), a = -1.5 * (1 - s), l = d * (1.75 - 0.75 * s), h = 0.5 + (UP.y - 0.5) * s, f = Math.sqrt(1 - h * h); p.set(Math.sin(a) * f, h, Math.cos(a) * f); this.ctl.target.copy(t); this.cam.position.copy(t).addScaledVector(p, l); }).then(() => this.mist(d)); }
   /** A view from which the whole island stays in sight while it turns. */
   orbit() {
     const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight, p = this.pad, k = Math.tan((this.cam.fov * Math.PI) / 360), fh = Math.max(0.25, (h - p.t - p.b) / h), fw = Math.max(0.2, (w - p.l - p.r) / w), R = this.radius + 2.4, d = Math.max((R * 0.92) / (k * fh), (R * 1.04) / (k * this.cam.aspect * fw));
-    this.flight++; this.kept = null; this.mist(Math.min(190, d)); this.ctl.target.copy(this.centre); this.cam.position.copy(this.centre).addScaledVector(UP, Math.min(190, d)); this.ctl.update();
+    this.flight++; this.kept = null; this.mist(Math.min(190, d)); this.ctl.still(); this.ctl.rest = { t: this.centre.clone(), d: Math.min(190, d) }; this.ctl.target.copy(this.centre); this.cam.position.copy(this.centre).addScaledVector(UP, Math.min(190, d)); this.ctl.update();
   }
   /** Slowly circles the island (home screen). Call it every frame through `turning`. */
   turning = false;
   flight = 0; held = 0;
   /** Is the player holding the camera right now, or only just let go? */
   busyHands() { return performance.now() - this.held < 1600; }
-  fly(t: T.Vector3, c: T.Vector3, ms: number) { const n = ++this.flight, a = this.ctl.target.clone(), b = this.cam.position.clone(); return this.tw(ms, (k) => { if (n !== this.flight) return; const s = ease(k); this.ctl.target.lerpVectors(a, t, s); this.cam.position.lerpVectors(b, c, s); }); }
+  fly(t: T.Vector3, c: T.Vector3, ms: number) { this.ctl.still(); const n = ++this.flight, a = this.ctl.target.clone(), b = this.cam.position.clone(); return this.tw(ms, (k) => { if (n !== this.flight) return; const s = ease(k); this.ctl.target.lerpVectors(a, t, s); this.cam.position.lerpVectors(b, c, s); }); }
   kept: { t: T.Vector3; c: T.Vector3 } | null = null;
   /** Moves in on some places; `unlook` goes back to where the player had the camera. */
   /** Height of the banner over the top of the map, so the thing it talks about is framed below it. */

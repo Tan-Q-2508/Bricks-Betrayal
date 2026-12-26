@@ -1,5 +1,5 @@
 // The panels at the side: building, trading, the Well, pacts, players, the log and the options.
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import * as G from '../../engine/game';
 import { ACTS, AMBITIONS, BEASTS, CARDS, FAM, FOODS, GLIM, MATS, MODES, PACTS, REALMS, RN, TITLES, TNAME, none, sum } from '../../engine/defs';
 import { MODS, PERKS } from '../../engine/mods';
@@ -12,7 +12,7 @@ import { MODE_SAYS, mapSaysPlain, modSays, realmSays, SETTINGS } from '../explai
 import { Icon } from '../icons';
 import { play } from '../sound';
 import { S, isHost, open, set, setOpt, shutSheet, toast, type View } from '../store';
-import { Btn, Cards, Crest, Info, Panel, Pick, Price, Seg, Switch, TIMES, canFull, goFull, isFull, plural } from './bits';
+import { Btn, Cards, Crest, Info, Panel, Pick, Price, Seg, Switch, TIMES, canFull, goFull, isFull, plural, useCalm } from './bits';
 import { PactLine } from './game';
 import { goHome, share } from './lobby';
 import { Rules } from './rules';
@@ -34,16 +34,18 @@ function Trade({ g, a }: { g: View; a: any }) {
   const [tab, setTab] = useState<'players' | 'bank'>(a.tab ?? 'players'); return <Panel title={a.counter ? 'Suggest a change' : 'Trade'} close={shutSheet}>{!a.counter && <Seg label="Trade with" v={tab} set={setTab} opts={[['players', 'Players'], ['bank', 'The bank']]} />}{tab === 'bank' ? <Bank g={g} first={a.give1} /> : <Deal g={g} a={a} />}</Panel>;
 }
 function Deal({ g, a }: { g: View; a: any }) {
-  const me = S.me, e = E(g), h = g.players[me].hand, [give, setGive] = useState<Hand>(a.give ?? none()), [want, setWant] = useState<Hand>(a.want ?? none()), [to, setTo] = useState<number>(a.to ?? -1), my = g.offers.find((o) => o.from === me), why = whyMute(g, me), others = g.players.map((_, i) => i).filter((i) => i !== me);
-  if (why) return <p class="note">{why}</p>; if (my && !a.counter) return <Mine g={g} o={my} />; const turn = G.isBlitz(e) || g.turn === me, ok = sum(give) > 0 && sum(want) > 0 && give.every((n, i) => !n || !want[i]) && give.every((n, i) => h[i] >= n);
+  const me = S.me, e = E(g), h = g.players[me].hand, [give, setGive] = useState<Hand>(a.give ?? none()), [want, setWant] = useState<Hand>(a.want ?? none()), [to, setTo] = useState<number>(a.to ?? -1), my = g.offers.find((o) => o.from === me), why = whyMute(g, me), others = g.players.map((_, i) => i).filter((i) => i !== me), calm = useCalm(`${my?.id ?? 'form'}`, 480); // a second tap on Withdraw must not send the offer again
+  const had = useRef<{ id: number; back: boolean } | null>(null); useEffect(() => { if (had.current && had.current.id !== my?.id && !had.current.back && !a.counter) { setGive(none()); setWant(none()); setTo(-1); } had.current = my ? { id: my.id, back: false } : null; }, [my?.id]); // a deal that is done clears the form, one I took back stays to be changed
+  useEffect(() => { if (give.some((n, i) => n > h[i])) setGive(give.map((n, i) => Math.min(n, h[i]))); }, [h.join()]);
+  if (why) return <p class="note">{why}</p>; if (my && !a.counter) return <Mine g={g} o={my} back={() => { if (had.current) had.current.back = true; }} />; const turn = G.isBlitz(e) || g.turn === me, ok = sum(give) > 0 && sum(want) > 0 && give.every((n, i) => !n || !want[i]) && give.every((n, i) => h[i] >= n);
   if (!a.counter && !turn) return <p class="note">You can offer trades on your own turn. When someone else offers one, you can say yes or suggest something different.</p>;
-  const swap = give.some((n, i) => n && want[i]); return <>{!a.counter && <Later g={g} />}<h3>You give</h3><Pick label="You give" v={give} max={h} set={setGive} /><h3>You get</h3><Pick label="You get" v={want} set={setWant} />
+  const swap = give.some((n, i) => n && want[i]), from = a.counter ? g.offers.find((o) => o.id === a.counter) : null; if (a.counter && !from) return <p class="note">That offer is gone.</p>; return <>{!a.counter && <Later g={g} />}{from && <p class="note">{g.players[from.from].name} offers <Cards h={from.give} /> for <Cards h={from.want} /></p>}<h3>You give</h3><Pick label="You give" v={give} max={h} set={setGive} /><h3>You get</h3><Pick label="You get" v={want} set={setWant} />
     {!a.counter && <><h3>Who can take it</h3><div class="whom"><button type="button" class={`chip${to < 0 ? ' on' : ''}`} aria-pressed={to < 0} onClick={() => setTo(-1)}>Everyone</button>{others.map((p) => <button type="button" class={`chip${to === p ? ' on' : ''}`} aria-pressed={to === p} disabled={G.muted(e, p)} title={whyMute(g, p)} onClick={() => setTo(p)}><Crest c={g.players[p].color} s={18} n="" />{g.players[p].name}</button>)}</div></>}{swap && <p class="miss">You can't swap a card for the same kind.</p>}
-    <div class="rowb end"><Btn k="main big" ic="trade" n={a.counter ? 'Suggest this' : 'Send the offer'} off={!ok || (!a.counter && !myMove(g))} on={async () => { if (await act(a.counter ? { a: 'counter', id: a.counter, give, want } : { a: 'offer', give, want, ...(to >= 0 ? { to } : {}) })) { play('offer'); if (a.counter) shutSheet(); } }} /></div></>;
+    <div class="rowb end" onClickCapture={calm}><Btn k="main big" ic="trade" n={a.counter ? 'Suggest this' : 'Send the offer'} off={!ok || (!a.counter && !myMove(g))} on={async () => { if (await act(a.counter ? { a: 'counter', id: a.counter, give, want } : { a: 'offer', give, want, ...(to >= 0 ? { to } : {}) })) { play('offer'); if (a.counter) shutSheet(); } }} /></div></>;
 }
 /** My offer, with everyone's answer beside their name. */
-function Mine({ g, o }: { g: View; o: Offer }) {
-  const me = S.me, who = g.players.map((_, i) => i).filter((i) => i !== me && (o.to === null || o.to === i)); return <><p>You give <Cards h={o.give} /></p><p>You get <Cards h={o.want} /></p><ul class="answers">{who.map((p) => { const P = g.players[p], c = o.counter[p], a = o.ans[p]; return <li><Crest c={P.color} s={26} n="" /><span><b>{P.name}</b>{c ? <small>suggests: you give <Cards h={c.want} /> and get <Cards h={c.give} /></small> : <small>{a === 'yes' ? 'says yes' : a === 'no' ? 'says no' : 'is thinking'}</small>}</span>{c ? <Btn k="main" n="Accept" off={!c.want.every((n, i) => g.players[me].hand[i] >= n)} why="You don't have those cards" on={() => act({ a: 'take', id: o.id, p, counter: true })} /> : a === 'yes' ? <Btn k="main" ic="ok" n="Trade" on={() => act({ a: 'take', id: o.id, p })} /> : null}</li>; })}</ul><div class="rowb end"><Btn n="Withdraw the offer" on={() => act({ a: 'cancel', id: o.id })} /></div></>;
+function Mine({ g, o, back }: { g: View; o: Offer; back: () => void }) {
+  const calm = useCalm(`${o.id}`), me = S.me, who = g.players.map((_, i) => i).filter((i) => i !== me && (o.to === null || o.to === i)); return <><p>You give <Cards h={o.give} /></p><p>You get <Cards h={o.want} /></p><ul class="answers">{who.map((p) => { const P = g.players[p], c = o.counter[p], a = o.ans[p]; return <li><Crest c={P.color} s={26} n="" /><span><b>{P.name}</b>{c ? <small>suggests: you give <Cards h={c.want} /> and get <Cards h={c.give} /></small> : <small>{a === 'yes' ? 'says yes' : a === 'no' ? 'says no' : 'is thinking'}</small>}</span>{c ? <Btn k="main" n="Accept" off={!c.want.every((n, i) => g.players[me].hand[i] >= n)} why="You don't have those cards" on={() => act({ a: 'take', id: o.id, p, counter: true })} /> : a === 'yes' ? <Btn k="main" ic="ok" n="Trade" on={() => act({ a: 'take', id: o.id, p })} /> : null}</li>; })}</ul><div class="rowb end" onClickCapture={calm}><Btn n="Withdraw the offer" on={() => { back(); return act({ a: 'cancel', id: o.id }); }} /></div></>;
 }
 function Bank({ g, first }: { g: View; first?: number }) {
   const me = S.me, e = E(g), h = g.players[me].hand, [give, setGive] = useState(first ?? -1), [get, setGet] = useState(-1), fox = G.beside(e, me, 'swapcard') && g.players[me].kitsune !== g.round, [f, setF] = useState(false), use = fox && f, rate = (r: number) => (use ? 1 : G.rateFor(e, me, r)) + (!use && get === GLIM ? 1 : 0), n = give >= 0 ? rate(give) : 0, ok = give >= 0 && get >= 0 && give !== get && h[give] >= n && !(use && get === GLIM);

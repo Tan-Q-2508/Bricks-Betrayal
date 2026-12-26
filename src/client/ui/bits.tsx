@@ -31,8 +31,10 @@ export function TipHost() {
 }
 
 /* ------------------------------------------------------------------ buttons and choices */
-export function Btn({ n, k = '', ic, on, off, why, title, id, small }: { n?: ComponentChildren; k?: string; ic?: string; on: () => unknown; off?: boolean; why?: string; title?: string; id?: string; small?: ComponentChildren }) {
-  return <button type="button" id={id} class={`btn ${k}`} disabled={off} title={why || title} aria-label={title} onClick={() => { play('tap'); void on(); }}>{ic && <Icon n={ic} s={20} />}{(n || small) && <span>{n}{small && <small>{small}</small>}</span>}</button>;
+/** Whatever only just appeared under a finger can't have been meant. Put this on `onClickCapture`: taps in the first moment after `what` changed do nothing. */
+export function useCalm(what: string, ms = 380) { const r = useRef({ what: '', at: 0 }); if (r.current.what !== what) r.current = { what, at: performance.now() }; return (e: Event) => { if (e.timeStamp - r.current.at < ms) { e.stopPropagation(); e.preventDefault(); } }; }
+export function Btn({ n, k = '', ic, on, off, why, title, id, small }: { n?: ComponentChildren; k?: string; ic?: string; on: (e: Event) => unknown; off?: boolean; why?: string; title?: string; id?: string; small?: ComponentChildren }) {
+  return <button type="button" id={id} class={`btn ${k}`} disabled={off} title={why || title} aria-label={title} onClick={(e) => { play('tap'); void on(e); }}>{ic && <Icon n={ic} s={20} />}{(n || small) && <span>{n}{small && <small>{small}</small>}</span>}</button>;
 }
 export function Seg<T>({ v, opts, set, off, label }: { v: T; opts: readonly [T, ComponentChildren][]; set: (v: T) => void; off?: boolean; label: string }) {
   return <div class="seg" role="radiogroup" aria-label={label}>{opts.map(([k, n]) => <button type="button" role="radio" aria-checked={k === v} disabled={off && k !== v} class={k === v ? 'on' : ''} onClick={() => { if (!off && k !== v) { play('tap'); set(k); } }}>{n}</button>)}</div>;

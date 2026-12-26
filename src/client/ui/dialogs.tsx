@@ -11,7 +11,7 @@ import { Icon } from '../icons';
 import { play } from '../sound';
 import { S, set, type View } from '../store';
 import { beast } from '../say';
-import { Btn, Crest, Pick, plural } from './bits';
+import { Btn, Crest, Pick, plural, useCalm } from './bits';
 
 /** The choice this player still owes, if any. */
 export function choiceFor(g: View): Pending | null { const me = S.me, l = g.pend.filter((x) => x.p === me); return l.find((x) => x.k !== 'stir' || (x as any).free || !g.pend.some((y) => y.k === 'tithe')) ?? null; }
@@ -20,7 +20,7 @@ export function Choice() {
   const g = S.live; if (!g || S.playing || S.mode || S.mini || S.room?.paused || g.phase === 'over') return null; const x = choiceFor(g); if (!x) { aim = null; return null; } const key = `${x.k}${g.round}.${g.turn}.${(x as any).from ?? ''}`;
   switch (x.k) { case 'tithe': return <Tithe key={key} g={g} n={x.n} />; case 'stir': return <Stir key={key} g={g} free={!!x.free} />; case 'wellpick': return <WellPick key={key} g={g} />; case 'vote': return <Vote key={key} g={g} />; case 'peek': return <Peek key={key} g={g} from={x.from} />; case 'perk': return <Perk key={key} g={g} />; case 'fate': return <Fate key={key} opts={x.opts} />; case 'law': return <Law key={key} g={g} opts={x.opts} />; case 'bid': return <Bid key={key} g={g} />; }
 }
-function Box({ t, x, children, foot, wide }: { t: string; x?: any; children?: any; foot?: any; wide?: boolean }) { return <section class={`choice box${wide ? ' wide' : ''}`} role="dialog" aria-label={t}><header><div><h2>{t}</h2>{x && <p>{x}</p>}</div><Btn k="quiet" ic="eye" n="Look at the map" on={() => set({ mini: true })} /></header>{children}{foot && <footer class="rowb">{foot}</footer>}</section>; }
+function Box({ t, x, children, foot, wide }: { t: string; x?: any; children?: any; foot?: any; wide?: boolean }) { return <section class={`choice box${wide ? ' wide' : ''}`} role="dialog" aria-label={t} onClickCapture={useCalm('box')}><header><div><h2>{t}</h2>{x && <p>{x}</p>}</div><Btn k="quiet" ic="eye" n="Look at the map" on={() => set({ mini: true })} /></header>{children}{foot && <footer class="rowb">{foot}</footer>}</section>; }
 const Opt = ({ t, x, tag, on, ic }: { t: string; x: any; tag?: string; on: () => void; ic?: string }) => <button type="button" class="bigopt" onClick={() => { play('pick'); on(); }}>{tag && <em>{tag}</em>}{ic && <Icon n={ic} s={26} />}<b>{t}</b><span>{x}</span></button>;
 
 function Tithe({ g, n }: { g: View; n: number }) {

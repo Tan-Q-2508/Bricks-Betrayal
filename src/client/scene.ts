@@ -6,7 +6,7 @@ import { publicGame } from '../engine/view';
 import { mapById } from '../engine/maps';
 import { attach } from './director';
 import { showcase } from './show';
-import { S, set } from './store';
+import { S, keep, set, toast } from './store';
 import { Stage, movesCamera } from './stage';
 
 let stage: Stage | null = null, shown = '', quality = '';
@@ -15,8 +15,14 @@ function village(id: string, lived: boolean) { const m = mapById(id)!, n = lived
 export async function mount() {
   await Promise.all([document.fonts.load('800 80px Grenze'), document.fonts.load('700 20px "Alegreya Sans"')]).catch(() => 0);
   try { stage = new Stage(document.getElementById('stage')!); } catch (e) { console.error(e); set({ gone: 'This browser can\'t show 3D graphics. Update it, or try Safari or Chrome.' }); return; }
-  stage.b.onTile = (id) => { if (S.screen === 'game' && !S.mode) set({ tile: S.tile === id ? -1 : id }); }; stage.b.onMove = () => { if (S.tile >= 0) set({ tile: -1 }); }; stage.b.onLow = (low) => { if (S.low !== low) set({ low }); }; attach(stage, movesCamera); refresh(); document.documentElement.classList.add('ready');
+  stage.b.onTile = (id) => { if (S.screen === 'game' && !S.mode && (id >= 0 || S.tile >= 0)) set({ tile: S.tile === id ? -1 : id }); }; stage.b.onMove = () => { if (S.tile >= 0) set({ tile: -1 }); }; stage.b.onMiss = () => toast('Tap one of the marked places.'); stage.b.onNear = () => toast('Closer now. Tap the exact place.'); stage.b.onLow = (low) => { if (S.low !== low) set({ low }); }; attach(stage, movesCamera); refresh(); document.documentElement.classList.add('ready');
 }
+/** An iPad sometimes throws the 3D memory away while the page sleeps. It normally comes back by itself. If it doesn't, the page starts afresh, and the player is back in the seat at once. */
+let lost = 0;
+setInterval(() => {
+  if (!stage || document.hidden || !stage.b.ren.getContext().isContextLost()) { lost = 0; return; } lost ||= Date.now(); if (Date.now() - lost < 5000) return;
+  try { if (Date.now() - Number(sessionStorage.getItem('bb.fresh') ?? 0) < 90_000) return; sessionStorage.setItem('bb.fresh', String(Date.now())); } catch { return; } keep('bb.at', String(Date.now())); location.reload();
+}, 1000);
 /** Called after every redraw: new map, new quality, room for the panels. */
 export function refresh() {
   const b = stage?.b; if (!b) return; if (quality !== S.opts.quality) { quality = S.opts.quality; b.setQuality(S.opts.quality); } const game = S.screen === 'game'; b.turning = !game; pads(); if (game) { shown = ''; return; }

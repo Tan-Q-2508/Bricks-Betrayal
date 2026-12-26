@@ -1,9 +1,11 @@
 // Handles for automatic play-through tests. Left out of the real build.
 import { anyMove, autoMove, botMove } from '../engine/bot';
+import { CARDS } from '../engine/defs';
 import * as G from '../engine/game';
 import * as R from '../engine/room';
 import type { Game, GEvent, Intent } from '../engine/types';
 import { E, act, choose, confirm, room as lobby, spotNow } from './act';
+import { face } from './cards';
 import { board, showing } from './director';
 import { enter } from './net';
 import { S, set } from './store';
@@ -32,7 +34,7 @@ let games = 0;
 function fresh(o: O, seed: number) { const now = Date.now(); r = R.newRoom('TEST', now); r.gameNo = games++; R.join(r, 'Asha', 'x', now); for (let i = 1; i < (o.n ?? 4); i++) R.lobby(r, 'Asha', { do: 'bot' }, now); R.lobby(r, 'Asha', { do: 'set', set: { timer: 0, ...(o.map ? { map: o.map } : {}), ...o.set } }, now); R.start(r, now, seed); return r.game!; }
 /** `also` may slip in a move the practice players would never make. */
 const step = (g: Game, o: O): [number, Intent] | null => { const x = o.also?.(g); if (x) try { G.act(copy(g), x[0], x[1]); return x; } catch { /* not allowed now */ } return anyMove(g); };
-async function join() { const now = Date.now(); R.find(r!, 'Asha')!.conn = false; r!.busy = now; r!.sent = R.lastEvent(r!); (r as any).key = ''; (r as any).pendKey = ''; R.trim(r!); (window as any).WebSocket = Fake; await enter('TEST', 'Asha'); }
+async function join() { const now = Date.now(); R.find(r!, 'Asha')!.conn = false; r!.busy = now; r!.game!.cine = 0; r!.sent = R.lastEvent(r!); (r as any).key = ''; (r as any).pendKey = ''; R.trim(r!); (window as any).WebSocket = Fake; await enter('TEST', 'Asha'); }
 /** Opens a game at the first moment `ok` likes. */
 async function moment(o: O, ok: (g: Game, me: number) => boolean = () => false) { hold = true; for (let s = 0; s < 60; s++) { const g = fresh(o, (o.seed ?? 5) + s * 997), me = R.seatOf(r!, 'Asha'); for (let i = 0; i < (o.steps ?? 900) && g.phase !== 'over'; i++) { if (ok(g, me)) { await join(); hold = false; return true; } const a = step(g, o); if (!a) break; G.act(g, a[0], a[1]); } if (ok(g, me) || o.steps) { await join(); hold = false; return true; } } return false; }
 /** Starts a whole game from the first camp, with practice players in the other seats. */
@@ -43,4 +45,4 @@ async function before(k: string, o: O = {}, ok: (e: GEvent, g: Game, me: number)
   hold = true; for (let s = 0; s < 80; s++) { let g = fresh(o, (o.seed ?? 5) + s * 997); const me = R.seatOf(r!, 'Asha'); for (let i = 0; i < 1100 && g.phase !== 'over'; i++) { const a = step(g, o); if (!a) break; const was = JSON.stringify(g), id = g.nextId; G.act(g, a[0], a[1]); if (g.ev.some((e) => e.id >= id && e.k === k && ok(e, g, me))) { r!.game = g = JSON.parse(was); next = a; await join(); return true; } } } return false;
 }
 function go(only = '') { const [p, a] = next!; R.play(r!, r!.game!.players[p].name, a, Date.now()); if (only) r!.game!.ev = r!.game!.ev.filter((e) => e.id <= r!.sent || only.split(',').includes(e.k)); push(); hold = true; }
-export function expose() { Object.assign(window, { __S: S, __room: lobby, __act: act, __auto: auto, __board: board, __showing: showing, __confirm: confirm, __begin: begin, __moment: moment, __before: before, __go: go, __as: (p: number, a: any) => { R.play(r!, r!.game!.players[p].name, a, Date.now()); push(); }, __free: () => { hold = false; }, __set: set, __copy: copy, __r: () => r, __G: G }); }
+export function expose() { Object.assign(window, { __S: S, __room: lobby, __act: act, __auto: auto, __board: board, __showing: showing, __confirm: confirm, __begin: begin, __moment: moment, __before: before, __go: go, __as: (p: number, a: any) => { R.play(r!, r!.game!.players[p].name, a, Date.now()); push(); }, __free: () => { hold = false; }, __hold: () => { hold = true; }, __set: set, __copy: copy, __r: () => r, __G: G, __face: face, __cards: CARDS }); }

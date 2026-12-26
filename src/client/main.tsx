@@ -4,13 +4,13 @@ import './style.css';
 import { render } from 'preact';
 import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { auto, build, cancelSpot, spotNow } from './act';
-import { onState, skip } from './director';
+import { board, onState, skip } from './director';
 import { doing, onRoom } from './net';
-import { play, wakeSound } from './sound';
+import { play } from './sound';
 import { S, isHost, keep, open, set, shutSheet, useStore } from './store';
 import { Sprite } from './icons';
 import { TipHost } from './ui/bits';
-import { Game, primary } from './ui/game';
+import { Game, press } from './ui/game';
 import { Home } from './ui/home';
 import { Lobby } from './ui/lobby';
 import { MapPicker } from './ui/maps';
@@ -35,11 +35,12 @@ const Gone = () => <section class="away box" role="alertdialog"><h2>{S.gone}</h2
 
 addEventListener('keydown', (e) => {
   const el = e.target as HTMLElement; if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(el.tagName)) return; const k = e.key.toLowerCase();
-  if (k === 'escape') { if (S.mode) cancelSpot(); else if (S.sheet) shutSheet(); else if (S.tile >= 0) set({ tile: -1 }); return; } if (S.screen !== 'game' || S.me < 0) return;
-  if (k === ' ' || k === 'enter') { if (el.closest('button') && !el.closest('.hand')) return; e.preventDefault(); if (S.playing) { skip(); return; } primary()?.run?.(); return; }
+  if (k === 'escape') { if (S.mode) cancelSpot(); else if (S.sheet) shutSheet(); else if (S.tile >= 0) set({ tile: -1 }); return; } if (S.screen !== 'game') return;
+  const b = board(), way = ({ arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] } as Record<string, [number, number]>)[k]; if (b && (way || '+=-_0'.includes(k))) { if (el.closest('.scroll,[role=radiogroup]') && way) return; e.preventDefault(); if (way) b.ctl.push(...way); else if (k === '0') void b.home(); else b.nearer('+='.includes(k) ? 0.75 : 1.34); return; } if (S.me < 0) return;
+  if (k === ' ' || k === 'enter') { if (el.closest('button') && !el.closest('.hand')) return; e.preventDefault(); if (e.repeat) return; if (S.playing) { skip(); return; } press(e); return; }
   if (S.mode || spotNow()) return; const n = '12345'.indexOf(k); if (n >= 0) { const w = (['trail', 'lane', 'camp', 'town', 'hold'] as const)[n]; build(w); return; } const s = ({ b: 'build', t: 'trade', w: 'well', p: 'pacts', l: 'log', m: 'about', h: 'rules', o: 'options' } as any)[k]; if (s) { play('tap'); if (S.sheet === s) shutSheet(); else open(s); }
 });
-addEventListener('pointerdown', wakeSound, { capture: true }); addEventListener('resize', () => { sizes(); scene?.refresh(); }); addEventListener('hashchange', () => { if (S.screen === 'home') set({}); });
+addEventListener('resize', () => { sizes(); scene?.refresh(); }); addEventListener('hashchange', () => { if (S.screen === 'home') set({}); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.screen !== 'home') keep('bb.at', String(Date.now())); if (!document.hidden) { document.title = 'Bricks & Betrayal'; if (S.screen === 'game') (navigator as any).wakeLock?.request('screen').then((l: any) => { lock = l; }, () => {}); } });
 render(<App />, document.getElementById('app')!); void isHost;
 if (import.meta.env.MODE === 'test') void import('./testing').then((m) => m.expose());

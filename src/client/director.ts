@@ -36,7 +36,7 @@ export function onState(full: boolean, s: Shared, me: PrivateGame) {
   push(evs, to);
 }
 /** The most telling lines of what somebody missed. */
-function recap(evs: GEvent[], g: View): Say[] { const l = evs.map((e) => ({ e, s: say(e, g, S.me) })).filter((x) => x.s && !['turn', 'round', 'half', 'quiet', 'guard', 'bank'].includes(x.e.k)), mine = l.filter((x) => x.s!.y || x.e.p === S.me), rest = l.filter((x) => !mine.includes(x) && BIG.has(x.e.k) && x.e.k !== 'roll'); return [...mine.slice(-8), ...rest.slice(-6)].sort((a, b) => a.e.id - b.e.id).map((x) => x.s!); }
+function recap(evs: GEvent[], g: View): Say[] { const l = evs.map((e) => ({ e, s: say(e, g, S.me) })).filter((x) => x.s && !['turn', 'round', 'half', 'quiet', 'guard', 'bank'].includes(x.e.k) && !(x.e.k === 'helper' && !x.e.got)), mine = l.filter((x) => x.s!.y || x.e.p === S.me), rest = l.filter((x) => !mine.includes(x) && BIG.has(x.e.k) && x.e.k !== 'roll'); return [...mine.slice(-8), ...rest.slice(-6)].sort((a, b) => a.e.id - b.e.id).map((x) => x.s!); }
 function note(evs: GEvent[], g: View) { for (const e of evs) { if (e.k === 'round') S.log.push({ id: e.id, r: e.n, s: { t: `Round ${e.n}`, ic: 'sun', tone: 'calm' } }); else { const l = QUIET.has(e.k) ? null : say(e, g, S.me); if (l && e.k !== 'turn') S.log.push({ id: e.id, r: g.round, s: l }); } } if (S.log.length > 400) S.log = S.log.slice(-400); }
 /** Drops everything still waiting. Animations under way jump to their end first. */
 let calmDown: Promise<unknown> | null = null;
@@ -57,7 +57,7 @@ async function go() {
   while (queue.length && mine === run) {
     const { evs, to } = queue.shift()!;
     for (let i = 0; i < evs.length && mine === run; i++) {
-      const e = evs[i], rest = evs.slice(i + 1), st = S.g!, nx = after(st, e, to, rest, S.me), l = light(e, st); if (e.k === 'round' || e.k === 'half') { S.stage = e.k; S.then = to.pend.length || to.phase !== 'roll' ? -1 : to.turn; } else if (e.k === 'turn' || e.k === 'roll') S.stage = ''; else if (S.stage !== 'round' && S.stage !== 'half') { S.stage = e.k === 'stir' ? 'sent' : e.k === 'verdict' ? 'votes' : e.k === 'tithe' ? 'paid' : ''; if (e.k === 'tithe') S.then = e.p; }
+      const e = evs[i], rest = evs.slice(i + 1), st = S.g!, nx = after(st, e, to, rest, S.me), l = light(e, st); if (e.k === 'round' || e.k === 'half') { S.stage = e.k; S.num = e.k === 'round' ? e.n : st.round; S.then = to.pend.length || to.phase !== 'roll' ? -1 : to.turn; } else if (e.k === 'turn' || e.k === 'roll') S.stage = ''; else if (S.stage !== 'round' && S.stage !== 'half') { S.stage = e.k === 'stir' ? 'sent' : e.k === 'verdict' ? 'votes' : e.k === 'tithe' ? 'paid' : ''; if (e.k === 'tithe') S.then = e.p; }
       const hid = document.hidden, line = say(e, st, S.me), ms = time(e, rest), r = tempo(e, rest); left = evs.slice(i); S.playing = busy(); note([e], { ...st, round: e.k === 'round' ? e.n : st.round });
       if (hid && line && (line.y || BIG.has(e.k)) && !['roll', 'turn'].includes(e.k)) S.away.push(line);
       if (line && !l && ms >= 300) { const now = { ...line, ...(e.k === 'card' ? { x: '' } : e.k === 'verdict' ? { t: 'The votes are in', x: '', tone: undefined, ic: 'eye' } : {}), id: e.id, ms: ms / r, big: BIG.has(e.k) }; if (e.k === 'roll' && stage && !hid) { S.now = null; setTimeout(() => { if (mine === run && left[0] === e) { S.now = { ...now, ms: now.ms - 1000 / r }; bump(); } }, 1000 / r); } else S.now = now; } else if (line && e.k === 'turn') shout(line, e.id, 2200); else if (l && e.p === S.me) S.now = null; bump();

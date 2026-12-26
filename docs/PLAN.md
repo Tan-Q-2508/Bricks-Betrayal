@@ -352,6 +352,21 @@ Up to 10 players and 24 people in a room. Hidden cards are never sent to other d
 - **Full screen** button. On iPads where the browser doesn't allow it, Share → Add to Home Screen opens the game without bars.
 - Our own sound effects, with a mute button. No chat, no voice.
 
+### Moving around the map
+
+| | iPad and phone | Laptop |
+|---|---|---|
+| Move | drag with one finger | drag, or arrow keys |
+| Closer or further | pinch | scroll, pinch the trackpad, or + and − |
+| Turn and tilt | twist two fingers, or slide them up or down | right button or Shift, and drag |
+| Whole island | the square button, or pinch all the way out | 0, or the square button |
+| Read about a tile, number or creature | tap it | click it |
+
+- The + and − buttons are always at the bottom left (phones only show the whole-island button).
+- The map shows an event where it happens, then goes back to exactly where you were looking. Touch the map meanwhile and it stays where you put it.
+- Building takes two steps: tap a place, then confirm. When places lie too close together for a finger, the first tap moves the map closer.
+- A hasty double tap never does two things, and a tap in the moment something new appears is ignored.
+
 ---
 
 ## 14. How it runs, and why it stays free

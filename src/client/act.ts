@@ -6,10 +6,11 @@ import type { Hand, Intent } from '../engine/types';
 import { board, onIdle } from './director';
 import { doing, send } from './net';
 import { play } from './sound';
-import { S, bump, set, toast, type View } from './store';
+import { S, bump, set, setOpt, toast, type View } from './store';
 
 export const E = (g: View) => g as unknown as import('../engine/types').Game; // the client's view has the shape the rules expect
-export async function act(i: Intent): Promise<boolean> { const err = await send({ t: 'act', i }); if (err) { toast(err, true); play('no'); } return !err; }
+const flying = new Set<string>(); // the same move is never sent twice at once
+export async function act(i: Intent): Promise<boolean> { const k = JSON.stringify(i); if (flying.has(k)) return false; flying.add(k); const err = await send({ t: 'act', i }).finally(() => flying.delete(k)); if (err) { toast(err, true); play('no'); } return !err; }
 export async function room(m: Record<string, unknown>): Promise<boolean> { const err = await send({ t: 'lobby', ...m }); if (err) { toast(err, true); play('no'); } return !err; }
 
 /* ------------------------------------------------------------------ choosing a spot on the map */
@@ -23,10 +24,12 @@ export function choose(x: Spot | null) {
 export function marks() {
   const b = board(); if (!spot || !b || !S.mode) return; const ids = spot.spots(), key = ids.join(); if (key === shown) return; shown = key;
   if (!ids.length) { const m = spot; if (!m.must) { choose(null); toast('There is no spot left for that.'); } return; }
-  b.setMarks(ids.map((id) => ({ k: spot!.t, id })), (m) => tap(m.id), spot.t === 't' ? '#fff3b0' : '#ffffff'); if (S.mode.sel && ids.includes(S.mode.sel)) b.select(S.mode.sel); else if (S.mode.sel) { b.ghost(''); set({ mode: { ...S.mode, sel: '' } }); }
+  b.setMarks(ids.map((id) => ({ k: spot!.t, id })), (m, at) => tap(m.id, at), spot.t === 't' ? '#fff3b0' : '#ffffff'); if (S.mode.sel && ids.includes(S.mode.sel)) b.select(S.mode.sel); else if (S.mode.sel) { b.ghost(''); set({ mode: { ...S.mode, sel: '' } }); }
 }
-function tap(id: string) {
-  if (!spot || !S.mode) return; if (S.mode.sel === id) { void confirm(); return; } play('pick'); const b = board(), P = S.live?.players[S.me]; b?.select(id); if (spot.piece && P) b?.ghost(spot.piece, id, COLORS[P.color], S.me); set({ mode: { ...S.mode, sel: id } });
+let picked = 0;
+function tap(id: string, at = performance.now()) {
+  if (!spot || !S.mode) return; if (S.mode.sel === id) { if (at - picked > 420) void confirm(); return; } picked = performance.now(); // a hasty double tap must not build anything
+  play('pick'); const b = board(), P = S.live?.players[S.me]; b?.select(id); if (spot.piece && P) b?.ghost(spot.piece, id, COLORS[P.color], S.me); set({ mode: { ...S.mode, sel: id } });
 }
 export async function confirm() { const m = spot, id = S.mode?.sel; if (!m || !id) return; choose(null); await m.done(id); }
 export function cancelSpot() { const m = spot; if (!m || m.must) return; choose(null); m.cancel?.(); }
@@ -71,10 +74,13 @@ export function build(k: 'trail' | 'lane' | 'camp' | 'town' | 'hold') {
 function brace() { choose({ k: 'brace', t: 'v', title: 'Which settlement do you want to brace?', hint: 'Disasters pass it by until the end of next round.', go: 'Brace it', spots: () => { const g = S.live!; return G.mine(E(g), S.me).filter((b) => b.lv < 3 && (b.brace ?? 0) < g.round + 1).map((b) => G.vOf(E(g), b)); }, info: (v) => yields(S.live!, v), done: (v) => act({ a: 'brace', v }) }); }
 
 /* ------------------------------------------------------------------ what starts by itself */
+/** Said once on each device, when there is time to try it: the first time somebody chooses a place. */
+function mapHint() { if (S.opts.moved) return; setOpt({ moved: true }); setTimeout(() => toast(`${matchMedia('(pointer: coarse)').matches ? 'Pinch' : 'Scroll'} to look closer. Drag to move the map.`, false, 7000), 900); }
 /** Placing the first camps, and leaving a spot mode when it no longer applies. */
 export function auto() {
+  if (spot && !S.mode) { spot = null; shown = ''; board()?.setMarks([], null); } // closed from elsewhere, so it can open again
   const g = S.live, me = S.me; if (!g || S.screen !== 'game') { if (spot) choose(null); return; } if (S.playing || S.room?.paused) return; const e = E(g);
-  if (g.phase === 'setup' && !g.pend.length && g.setup && G.setupPlayer(e) === me) { const first = g.setup.i < g.players.length; if (g.setup.step === 'camp') { if (spot?.k !== 'camp0') { play('turn'); choose({ k: 'camp0', tell: 'camp', t: 'v', must: true, title: `Place your ${first ? 'first' : 'second'} camp`, hint: g.blind ? 'Nobody knows what lies where. Pick a corner you like.' : first ? 'Pick a corner where different numbers meet. Red numbers come up most.' : 'You start with 1 card from each tile around this one.', go: 'Settle here', piece: G.tw(e, 'head') && !first ? 'town' : 'camp', spots: () => G.legalCamps(E(S.live!), me), info: (v) => yields(S.live!, v), done: (v) => act({ a: 'camp', v }) }); } else marks(); } else if (spot?.k !== 'trail0' && spot?.k !== 'lane0') first0('trail'); else marks(); return; }
+  if (g.phase === 'setup' && !g.pend.length && g.setup && G.setupPlayer(e) === me) { const first = g.setup.i < g.players.length; if (g.setup.step === 'camp') { if (spot?.k !== 'camp0') { play('turn'); choose({ k: 'camp0', tell: 'camp', t: 'v', must: true, title: `Place your ${first ? 'first' : 'second'} camp`, hint: g.blind ? 'Nobody knows what lies where. Pick a corner you like.' : first ? 'Pick a corner where different numbers meet. Red numbers come up most.' : 'You start with 1 card from each tile around this one.', go: 'Settle here', piece: G.tw(e, 'head') && !first ? 'town' : 'camp', spots: () => G.legalCamps(E(S.live!), me), info: (v) => yields(S.live!, v), done: (v) => act({ a: 'camp', v }) }); mapHint(); } else marks(); } else if (spot?.k !== 'trail0' && spot?.k !== 'lane0') first0('trail'); else marks(); return; }
   if (spot?.must) { choose(null); return; } if (spot) { if (spot.k === 'stir' ? !g.pend.some((x) => x.k === 'stir' && x.p === me) : !(G.canAct(e, me) && g.phase !== 'over') || g.pend.some((x) => x.p === me && x.k !== 'stir')) { if (!(spot.k === 'card' && g.phase === 'roll')) choose(null); } else marks(); }
 }
 function first0(k: 'trail' | 'lane') {

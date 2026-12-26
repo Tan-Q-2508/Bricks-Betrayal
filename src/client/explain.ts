@@ -51,7 +51,7 @@ export const MOD_SAYS: Record<string, string> = {
   raid: 'Raiders attack every third round. Everyone posts guards for 1 food and 1 material each. Too few guards, and whoever posted the fewest loses half their cards. Enough guards, and the best defender gets 1 renown.',
   doom: 'After a few calm rounds a disaster strikes every round and the edges of the island sink. The game becomes a race.',
   rift: 'Up to three times a game a piece of the land cracks off and moves: it may drift away, crash into other land, turn around, rise or sink. The crack glows one round before. Trails that tear are given back to you for free.',
-  night: 'Every third round is night. Creatures move by themselves, and Old Ruins pay double.',
+  night: 'Every third round is night. Creatures move by themselves, and Old Ruins pay 1 extra card.',
   seasons: 'Each round is a season. Spring gives more Venison, summer more Grain, autumn more Timber, and in winter Grain pays nothing.',
   favour: 'Each round one kind of land is lucky and pays 1 extra card.',
   wind: 'The wind turns every round. Boat lanes that go with the wind are cheap, and against the wind they cost more.',

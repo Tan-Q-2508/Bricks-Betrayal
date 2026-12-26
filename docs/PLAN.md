@@ -223,7 +223,7 @@ Each map has one to three of these.
 | Moving Continents | Up to three times a game the land cracks along a new line and moves: it may break away, collide, turn, rise or sink. The crack glows a round before, but nobody knows what will happen. |
 | Turning Winds | Boat lanes cost only Timber in a tailwind, and 1 more food in a headwind. It turns every round. |
 | Cave-ins | When 2 or 12 is rolled a tile caves in until someone beside it pays 1 Stone. |
-| Long Nights | Every third round is night: creatures move on their own and Old Ruins pay double. |
+| Long Nights | Every third round is night: creatures move on their own and Old Ruins pay one extra. |
 | The Beating Heart | On a 7, everyone beside Old Ruins takes 1 Glimmer. |
 | The Oracle | Before each round the oracle names exactly what is coming. |
 | Buried Treasure | The first settlement beside the landmark takes 2 Glimmer and 2 random cards. |
@@ -287,7 +287,7 @@ The host can add up to four. Two that don't make sense together can't both be sw
 | Raiders | A raiding fleet lands every third round. Post guards for 1 food and 1 material each: if there are too few, whoever posted the fewest loses half their cards. If you hold, the best defender earns 1 renown. |
 | Last Days | From round 5 a disaster strikes every round and the coast slips into the sea. With 7 or more players it starts in round 3. |
 | Moving Continents | Up to three times a game the land cracks along a new line and moves: it may break away, collide, turn, rise or sink. The crack glows a round before, but nobody knows what will happen. |
-| Long Nights | Every third round is night: creatures move on their own and Old Ruins pay double. |
+| Long Nights | Every third round is night: creatures move on their own and Old Ruins pay one extra. |
 | Four Seasons | Spring: Venison pays one extra. Summer: Grain. Autumn: Timber. Winter: Grain pays nothing. |
 | Heaven's Favour | Each round one kind of land is favoured and pays one extra. |
 | Turning Winds | Boat lanes cost only Timber in a tailwind, and 1 more food in a headwind. It turns every round. |

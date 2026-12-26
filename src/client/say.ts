@@ -7,7 +7,7 @@ import type { View } from './store';
 
 export interface Say { t: string; x?: string; y?: string; tone?: 'bad' | 'good' | 'gold' | 'calm'; ic: string; who?: number }
 export const list = (h: Hand | undefined) => (h ?? []).map((n, i) => (n ? `${n} ${RN[i]}` : '')).filter(Boolean).join(', ') || 'nothing';
-export const names = (a: string[]) => (a.length < 2 ? a.join('') : a.length > 4 ? `${a.length} players` : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+export const names = (l: string[], a = l.map((x, i) => (i && x === 'You' ? 'you' : x))) => (a.length < 2 ? a.join('') : a.length > 4 ? `${a.length} players` : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 const s = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const NAMED = new Set(['Lady Midday', 'Garuda', 'Airavata', 'Cacus', 'Charybdis', 'Pegasus']), MANY = new Set(['Bandits', 'Pirates', 'Dolphins', 'Lemures', 'Lares']);
 /** A creature's name inside a sentence: "the Kraken", "the wolf pack", "Lady Midday". */
@@ -15,7 +15,7 @@ export function beast(k: string, first = false) { const n = BEASTS[k].name.repla
 /** Kinds of land inside a sentence: "all Quarries", "a Quarry". */
 export const PLURAL: Record<string, string> = { W: 'Wildwoods', C: 'Clay Banks', S: 'Quarries', G: 'Grain Terraces', F: 'Fishing Shoals', M: 'Hunting Moors', U: 'Old Ruins' };
 const landA = (t: string) => (/s$/.test(TNAME[t]) || ['O', 'I'].includes(t) ? TNAME[t] : `${/^[AEIOU]/.test(TNAME[t]) ? 'an' : 'a'} ${TNAME[t]}`);
-const HOW: Record<string, string> = { peak: 'a mountain rose', plain: 'fields turned rich', shoal: 'fish moved in', volcano: 'a volcano broke through', clay: 'a hillside slid and left clay', slide: 'a Quarry was buried', gone: '', rise: '' };
+const HOW: Record<string, string> = { peak: 'a mountain rose', plain: 'fields turned rich', shoal: 'fish moved in', volcano: 'a volcano broke through', clay: 'a hillside slid into clay', slide: 'a Quarry was buried', gone: '', rise: '' };
 
 /** What a hunter carries home: the creature's own hoard first, then what came from the Cairn. */
 function took(e: GEvent, who: string) { const own = BEASTS[e.c].fx === 'hoard' ? 2 : 0, c = (e.got as Hand).map((n, i) => (i === 6 ? n - own : n)); const l = [own ? `${own} Glimmer from its hoard` : '', sum(c) ? `${list(c)} from the Cairn` : ''].filter(Boolean); return l.length ? `${who} took ${l.join(' and ')}.` : ''; }
@@ -95,13 +95,13 @@ export function say(e: GEvent, g: View, me: number): Say | null {
     case 'fates': return { t: `${N(e.p)} rolled two fates`, x: e.p === me ? 'Pick the pair you want.' : `${N(e.p)} picks one of them.`, ic: 'dice', who: e.p };
     case 'again': return { t: `A double: ${n(e.p)} ${e.p === me ? 'roll' : 'rolls'} again`, ic: 'dice', who: e.p, tone: 'good' };
     case 'perk': return { t: `${N(e.p)} chose ${PERKS[e.x].name}`, x: PERKS[e.x].text, ic: 'star', who: e.p };
-    case 'bonus': return { t: `${N(e.p)} took ${list(e.got)}`, x: e.why === 'share' ? 'Share Alike: for whoever holds the fewest cards.' : PERKS[e.why]?.name ?? '', ic: 'star', who: e.p };
+    case 'bonus': return { t: `${N(e.p)} took ${list(e.got)}`, x: e.why === 'share' ? 'Share Alike: for whoever holds the fewest cards.' : e.why === 'gleaner' ? 'Gleaner: a card for a roll that paid nothing.' : e.why === 'honey' ? 'Honeytongue: a card for the first trade of the round.' : PERKS[e.why]?.name ?? '', ic: 'star', who: e.p };
     case 'law': return { t: `New law: ${LAWS[e.l].name}`, x: LAWS[e.l].text, y: e.by === 'vote' ? `${e.n[0]} to ${e.n[1]} ${e.tie >= 0 ? `, and the tie went ${of(e.tie)} way` : 'votes'}.`.replace(' ,', ',') : '', ic: 'scales', tone: 'gold' };
     case 'bids': { const l = LOTS[e.lot], b = Object.entries(e.n as Record<string, number>).filter((x) => x[1]).sort((a, c) => c[1] - a[1]).map(([p, k]) => `${N(+p)} ${k}`).join(', '); return { t: e.win < 0 ? 'Nobody wins the bid' : `${N(e.win)} won ${l.name.toLowerCase()}`, x: `${l.text}. ${b ? `${e.win < 0 ? 'Every bid was matched' : 'Bids'}: ${b}.` : 'Nobody bid.'}`, y: e.win === me ? `You paid ${list(e.pay)}${e.got ? ` and got ${list(e.got)}` : ''}.` : e.n[me] ? 'You keep the cards you bid.' : '', ic: 'scales', who: e.win, tone: e.win === me ? 'good' : undefined }; }
     case 'crown': return { t: `${N(e.p)} ${e.p === me ? 'wear' : 'wears'} the Heavy Crown`, x: 'The leader needs 1 more renown to win and pays the bank 1 more card.', ic: 'crown', who: e.p, tone: 'gold' };
     case 'first': return { t: `${FIRSTS[e.f]}: ${n(e.p)}`, x: 'Worth 1 renown.', ic: 'star', who: e.p, tone: 'gold' };
     case 'honour': return e.p < 0 ? { t: HONOURS[e.h].name, x: `${HONOURS[e.h].text}. Nobody earned it.`, ic: 'crown' } : { t: `${HONOURS[e.h].name}: ${n(e.p)}`, x: `${HONOURS[e.h].text}. Worth 2 renown.`, ic: 'crown', who: e.p, tone: 'gold' };
-    case 'swapn': return { t: 'Two numbers traded places', ic: 'dice' };
+    case 'swapn': return { t: 'Two numbers traded places', x: e.n ? `The ${e.n[0]} and the ${e.n[1]} swapped tiles.` : '', ic: 'dice' };
     case 'doom': return { t: 'The Last Days have begun', x: 'A disaster every round from now on, and the coast is sinking. Finish what you started.', ic: 'bolt', tone: 'bad' };
     case 'guard': return { t: `${N(e.p)} posted a guard`, x: `${s(e.n, 'guard')} so far.`, ic: 'shield', who: e.p };
     case 'raid': return e.held ? { t: 'The raiders are beaten back', x: `${e.total} guards against ${e.s}. ${e.top.length === 1 ? `${N(e.top[0])} defended best: 1 renown.` : `${names([...e.top].sort((a: number, b: number) => +(b === me) - +(a === me)).map((p: number, i: number) => (i ? n(p) : N(p))))} defended best: 1 Glimmer each.`}`, ic: 'shield', tone: 'good' } : { t: 'The raiders break through', x: `Only ${s(e.total, 'guard')} against ${e.s}. Whoever posted the fewest lost half their cards.`, y: e.lost[me] !== undefined ? `You lost ${s(e.lost[me], 'card')}.` : me >= 0 ? 'Your cards are safe.' : '', ic: 'shield', tone: 'bad' };

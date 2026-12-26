@@ -370,7 +370,7 @@ const first = (g: Game, p: number, k: string) => { if (!tw(g, 'firsts') || k in 
 /** Two numbers trade places, without putting two red ones side by side if that can be helped. */
 function restless(g: Game) {
   const c = g.tiles.filter((t) => t.n && !t.fog && t.t !== 'V'), red = (t: Tile) => pips(t.n) === 5 && near(g, t).some((o) => o.n && !o.fog && pips(o.n) === 5);
-  for (let i = 0; i < 20; i++) { const a = pick(g, c), b = pick(g, c); if (a.n === b.n) continue; [a.n, b.n] = [b.n, a.n]; if (i < 19 && (red(a) || red(b))) { [a.n, b.n] = [b.n, a.n]; continue; } ev(g, 'swapn', { tiles: [a.id, b.id] }); return; }
+  for (let i = 0; i < 20; i++) { const a = pick(g, c), b = pick(g, c); if (a.n === b.n) continue; [a.n, b.n] = [b.n, a.n]; if (i < 19 && (red(a) || red(b))) { [a.n, b.n] = [b.n, a.n]; continue; } ev(g, 'swapn', { tiles: [a.id, b.id], n: [a.n, b.n] }); return; }
 }
 export const doomRound = (g: Game) => (g.players.length >= 7 ? 3 : 5);
 

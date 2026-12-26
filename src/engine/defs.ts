@@ -192,7 +192,7 @@ export const TWISTS: Record<string, { name: string; text: string }> = {
   rift: { name: 'Moving Continents', text: 'Up to three times a game the land cracks along a new line and moves: it may break away, collide, turn, rise or sink. The crack glows a round before, but nobody knows what will happen.' },
   wind: { name: 'Turning Winds', text: 'Boat lanes cost only Timber in a tailwind, and 1 more food in a headwind. It turns every round.' },
   cavein: { name: 'Cave-ins', text: 'When 2 or 12 is rolled a tile caves in until someone beside it pays 1 Stone.' },
-  night: { name: 'Long Nights', text: 'Every third round is night: creatures move on their own and Old Ruins pay double.' },
+  night: { name: 'Long Nights', text: 'Every third round is night: creatures move on their own and Old Ruins pay one extra.' },
   heart: { name: 'The Beating Heart', text: 'On a 7, everyone beside Old Ruins takes 1 Glimmer.' },
   oracle: { name: 'The Oracle', text: 'Before each round the oracle names exactly what is coming.' },
   treasure: { name: 'Buried Treasure', text: 'The first settlement beside the landmark takes 2 Glimmer and 2 random cards.' },

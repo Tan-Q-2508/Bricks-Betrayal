@@ -3,11 +3,11 @@
   "name": "bricks-and-betrayal",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-07",
-  // The game itself is static files (free, unlimited). Only /api/* and /ws/* wake the Worker.
-  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/ws/*"] },
+  // The game's files travel inside the Worker (pack/site.bin, made by "npm run build"), so one upload publishes everything.
   // One SQLite-backed Durable Object per room code. Included in the Workers free plan.
   "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
   "exports": { "Room": { "type": "durable-object", "storage": "sqlite" } },
   "workers_dev": true,
+  "preview_urls": false,
   "observability": { "enabled": false }
 }

@@ -1,7 +1,8 @@
 import type { Room } from './room';
+import { site } from './site';
 export { Room } from './room';
 
-export interface Env { ROOM: DurableObjectNamespace<Room>; ASSETS: Fetcher }
+export interface Env { ROOM: DurableObjectNamespace<Room> }
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 // Room codes: 4 letters without I, O or L, and no unlucky words.
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ', BLOCKED = new Set(['FUCK', 'CUNT', 'RAPE', 'ANAX', 'NAZY', 'GAND', 'CHUT', 'RAND', 'BSDK', 'DAMN', 'SEXY', 'KKKK', 'DEAD']);
@@ -25,6 +26,6 @@ export default {
       const o = req.headers.get('Origin'); if (o && new URL(o).host !== url.host) return new Response('Wrong origin', { status: 403 });
       const code = b.toUpperCase(); return isCode(code) ? env.ROOM.getByName(code).fetch(req) : new Response('No such room', { status: 404 });
     }
-    return a === 'api' || a === 'ws' ? json({ error: 'Not found' }, 404) : env.ASSETS.fetch(req);
+    return a === 'api' || a === 'ws' ? json({ error: 'Not found' }, 404) : site(req, url.pathname);
   },
 } satisfies ExportedHandler<Env>;

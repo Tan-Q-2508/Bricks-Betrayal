@@ -25,6 +25,7 @@ export function refresh() {
 let last = '';
 function pads() {
   const b = stage!.b, w = innerWidth, h = innerHeight, p = { l: 0, t: 0, r: 0, b: 0 }, wide = w > h; document.querySelectorAll<HTMLElement>('[data-pad]').forEach((e) => { const r = e.getBoundingClientRect(); if (!r.width) return; const k = e.dataset.pad!; if (k === 'l') { if (r.width < w * 0.6) p.l = Math.max(p.l, r.right); else if (r.top < h / 2) p.t = Math.max(p.t, r.bottom); else p.b = Math.max(p.b, h - r.top); } else if (k === 'r') { if (r.width < w * 0.6) p.r = Math.max(p.r, w - r.left); else p.b = Math.max(p.b, h - r.top); } else if (k === 't') p.t = Math.max(p.t, r.bottom); else p.b = Math.max(p.b, h - r.top); });
+  const c = S.screen === 'game' ? document.querySelector<HTMLElement>('.choice') : null; if (c && c.offsetTop - p.t > h * 0.3) p.b = Math.max(p.b, h - c.offsetTop); // the island moves up while there is something to choose, if enough room is left
   if (S.screen === 'game' && S.sheet && wide) { const r = document.querySelector('.sheet')?.getBoundingClientRect(); if (r) p.r = Math.max(p.r, w - r.left); } for (const k of ['l', 't', 'r', 'b'] as const) p[k] = Math.round(p[k]); if (p.l + p.r > w * 0.8) p.l = p.r = 0; if (p.t + p.b > h * 0.75) { p.t = Math.min(p.t, h * 0.3); p.b = Math.min(p.b, h * 0.4); }
   const key = JSON.stringify([p, w, h]); if (key !== last) { last = key; b.setPad(p); }
 }

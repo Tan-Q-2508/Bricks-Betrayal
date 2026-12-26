@@ -1,5 +1,5 @@
 // The line to the room: joins, comes back by itself after a drop, and hands every message to one listener.
-import { S, bump, set, type Shared } from './store';
+import { S, bump, keep, set, type Shared } from './store';
 import type { PrivateGame } from '../engine/view';
 
 let ws: WebSocket | null = null, seq = 0, tries = 0, timer = 0, beat = 0, poke = 0, lastPong = 0, want = false, listener: (full: boolean, s: Shared, me: PrivateGame) => void = () => {};
@@ -24,7 +24,7 @@ function dial(done?: (err: string) => void) {
   };
   s.onclose = (e) => {
     if (ws !== s) return; ws = null; for (const f of waits.values()) f('The connection dropped. Try again in a moment.'); waits.clear();
-    if (e.code === 4002) { want = false; set({ conn: 'off', gone: 'You opened this game on another device.' }); return; } if (e.code === 4003) { want = false; set({ conn: 'off', gone: 'This room has closed.' }); return; }
+    if (e.code === 4002 || e.code === 4003) keep('bb.room', ''); if (e.code === 4002) { want = false; set({ conn: 'off', gone: 'You opened this game on another device.' }); return; } if (e.code === 4003) { want = false; set({ conn: 'off', gone: 'This room has closed.' }); return; }
     if (!want) return; if (done && tries >= 2) { want = false; done('No answer from the room. Check the code and your connection.'); return; }
     if (!done) set({ conn: 'retry' }); const d = done; timer = window.setTimeout(() => dial(d), Math.min(5000, 350 * 2 ** tries++));
   };
@@ -36,6 +36,6 @@ let lastDoing = '', doingAt = 0;
 export function doing(k: string) { const t = performance.now(); if (!ws || ws.readyState !== 1 || k === lastDoing || (t - doingAt < 400 && k)) return; lastDoing = k; doingAt = t; ws.send(JSON.stringify({ t: 'doing', k })); }
 export function leave(tell = true) { want = false; clearTimeout(timer); const s = ws; ws = null; if (s) { if (tell && s.readyState === 1) s.send(JSON.stringify({ t: 'leave', n: ++seq })); s.close(); } waits.clear(); S.conn = 'off'; }
 beat = window.setInterval(() => { if (!ws || ws.readyState !== 1) return; if (performance.now() - lastPong > 22_000) { ws.close(); const s = ws; ws.onclose?.(new CloseEvent('close')); void s; return; } ws.send('ping'); }, 10_000);
-poke = window.setInterval(() => { if (ws?.readyState === 1 && !document.hidden && S.screen === 'game') ws.send(JSON.stringify({ t: 'poke' })); }, 30_000); void beat; void poke;
+poke = window.setInterval(() => { if (ws?.readyState === 1 && !document.hidden && S.screen === 'game') ws.send(JSON.stringify({ t: 'poke' })); if (ws && S.screen !== 'home') keep('bb.at', String(Date.now())); }, 30_000); void beat; void poke;
 const wake = () => { if (want && !ws && !document.hidden) { tries = 0; dial(); } else if (ws?.readyState === 1 && !document.hidden) ws.send('ping'); };
 document.addEventListener('visibilitychange', wake); addEventListener('online', wake); addEventListener('pageshow', wake);

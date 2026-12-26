@@ -48,7 +48,7 @@ function Players({ g, wait }: { g: View; wait: number[] }) {
     return <button type="button" class={`pl${on ? ' on' : ''}${w ? ' w8' : ''}${me ? ' me' : ''}${gone ? ' gone' : ''}${partner === p ? ' pair' : ''}`} aria-label={`${P.name}, ${R} renown, ${P.n} cards${on ? ', playing now' : ''}`} onClick={() => { play('tap'); tog('player', p); }}><Crest id={`crest-${p}`} c={P.color} n={g.phase === 'over' ? G.renown(e, p) : R + mine} s={34} />
       <span class="who"><b>{P.name}{G.isTeams(e) && <em>{TEAM[P.team]}</em>}{g.crown === p && <Icon n="crown" s={15} />}</b><small><span><Icon n="cards" s={15} />{P.n}</span><span><Icon n="well" s={15} />{P.nc}</span>{gone && <span>away</span>}{P.bot && <span><Icon n="bot" s={15} /></span>}</small></span>{w && <i class="dots" aria-hidden="true"><u /><u /><u /></i>}</button>; })}</div>;
 }
-function Conds({ g }: { g: View }) { const l = conditions(g); return l.length ? <div class="conds">{l.map((c) => <span class={`cond ${c.tone ?? ''}`} id={c.id} key={c.k}><Icon n={c.ic} s={18} /><span>{c.t}{c.s && <small>{c.s}</small>}</span><Info t={c.h} x={c.x} /></span>)}</div> : null; }
+function Conds({ g }: { g: View }) { const l = conditions(g); return l.length ? <div class={`conds${S.low ? ' low' : ''}`}>{l.map((c) => <span class={`cond ${c.tone ?? ''}`} id={c.id} key={c.k}><Icon n={c.ic} s={18} /><span>{c.t}{c.s && <small>{c.s}</small>}</span><Info t={c.h} x={c.x} /></span>)}</div> : null; }
 
 /* ------------------------------------------------------------------ trade offers from others */
 function Offers({ g }: { g: View }) {

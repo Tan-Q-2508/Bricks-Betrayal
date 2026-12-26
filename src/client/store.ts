@@ -12,7 +12,7 @@ export type Mode = { k: 'camp' | 'town' | 'hold' | 'road' | 'brace' | 'beacon' |
 
 export const S = {
   screen: 'home' as 'home' | 'lobby' | 'game', name: '', code: '', room: null as Shared | null, live: null as View | null, g: null as View | null, me: -1, skew: 0,
-  conn: 'off' as 'off' | 'on' | 'retry', gone: '', sheet: '', arg: null as any, mode: null as Mode | null, mini: false, tile: -1,
+  conn: 'off' as 'off' | 'on' | 'retry', gone: '', low: false, sheet: '', arg: null as any, mode: null as Mode | null, mini: false, tile: -1,
   now: null as (Say & { id: number; ms: number; big: boolean }) | null, log: [] as { id: number; r: number; s: Say }[], toasts: [] as { id: number; text: string; bad?: boolean }[], doing: {} as Record<string, { k: string; at: number }>,
   away: [] as Say[], playing: false, stage: '' as '' | 'round' | 'half' | 'sent' | 'votes' | 'paid', then: -1, opts: { sound: true, follow: true, quality: 'auto' as 'auto' | 'high' | 'low', full: true, hints: true },
 };

@@ -331,7 +331,8 @@ A mod is also off limits when the map or the mode already does the same thing.
 | Coming back | Same code + same name gives you your seat, cards and buildings, on any device | Both |
 | Name in use | Refused, unless it is the same device coming back | Forwarded University |
 | Joining mid-game | You watch, and get a seat next game | Forwarded University |
-| Host leaves | Whoever has been connected longest becomes host | Loaded Dice |
+| Host leaves, or stays away for 20 seconds | Whoever has been connected longest becomes host, for good. A short drop or a page reload changes nothing | Loaded Dice |
+| Page reloads by itself | It goes straight back to the seat if it was in the room within the last hour. Later it takes one tap | Bricks & Betrayal |
 | Two tabs | The newest one plays | Loaded Dice |
 | Dropped player | Seat greys out. After 20 seconds their turn plays itself so nobody is stuck | New |
 | Host pause | Stops the game and all clocks | New |

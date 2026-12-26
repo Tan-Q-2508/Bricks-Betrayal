@@ -28,7 +28,8 @@ class Fake {
 function push() { const since = r!.sent; sock?.room(false, since); r!.sent = R.lastEvent(r!); R.trim(r!); }
 setInterval(() => { if (!r || hold) return; const now = Date.now(); R.nextWake(r, now); if (R.tick(r, now)) push(); }, 120);
 interface O { map?: string; set?: object; n?: number; seed?: number; steps?: number; me?: number; also?: (g: Game) => [number, any] | null | undefined | false }
-function fresh(o: O, seed: number) { const now = Date.now(); r = R.newRoom('TEST', now); R.join(r, 'Asha', 'x', now); for (let i = 1; i < (o.n ?? 4); i++) R.lobby(r, 'Asha', { do: 'bot' }, now); R.lobby(r, 'Asha', { do: 'set', set: { timer: 0, ...(o.map ? { map: o.map } : {}), ...o.set } }, now); R.start(r, now, seed); return r.game!; }
+let games = 0;
+function fresh(o: O, seed: number) { const now = Date.now(); r = R.newRoom('TEST', now); r.gameNo = games++; R.join(r, 'Asha', 'x', now); for (let i = 1; i < (o.n ?? 4); i++) R.lobby(r, 'Asha', { do: 'bot' }, now); R.lobby(r, 'Asha', { do: 'set', set: { timer: 0, ...(o.map ? { map: o.map } : {}), ...o.set } }, now); R.start(r, now, seed); return r.game!; }
 /** `also` may slip in a move the practice players would never make. */
 const step = (g: Game, o: O): [number, Intent] | null => { const x = o.also?.(g); if (x) try { G.act(copy(g), x[0], x[1]); return x; } catch { /* not allowed now */ } return anyMove(g); };
 async function join() { const now = Date.now(); R.find(r!, 'Asha')!.conn = false; r!.busy = now; r!.sent = R.lastEvent(r!); (r as any).key = ''; (r as any).pendKey = ''; R.trim(r!); (window as any).WebSocket = Fake; await enter('TEST', 'Asha'); }

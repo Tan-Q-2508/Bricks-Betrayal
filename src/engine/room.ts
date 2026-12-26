@@ -34,15 +34,18 @@ export function join(r: Room, rawName: unknown, token: string, now: number): { m
     const took = old.conn; if (took) old.seen = lastEvent(r); old.token = token; old.conn = true; old.at = now; old.left = 0; arrived(r, now); return { m: old, took, back: true };
   }
   if (r.members.length >= MAX_PEOPLE) no('This room is full.'); const live = r.phase === 'game' && r.game!.phase !== 'over', watch = live || seated(r).length >= MAX_PLAYERS;
-  const m: Member = { name, token, color: watch ? 0 : freeColor(r), bot: false, team: 0, conn: true, at: now, left: 0, watch }; r.members.push(m); if (!r.host || !find(r, r.host)?.conn) r.host = name; arrived(r, now); return { m, took: false, back: false };
+  const m: Member = { name, token, color: watch ? 0 : freeColor(r), bot: false, team: 0, conn: true, at: now, left: 0, watch }; r.members.push(m); if (!r.host) r.host = name; arrived(r, now); return { m, took: false, back: false };
 }
-function arrived(r: Room, now: number) { if (r.empty) { r.empty = 0; if (r.game) { r.busy = Math.max(r.busy, now) + 1500; restartClocks(r); } } if (!find(r, r.host)?.conn) r.host = people(r)[0]?.name ?? r.host; syncConn(r); }
+function arrived(r: Room, now: number) { if (r.empty) { r.empty = 0; if (r.game) { r.busy = Math.max(r.busy, now) + 1500; restartClocks(r); } } passHost(r, now); syncConn(r); }
+const adrift = (r: Room, now: number) => { const h = find(r, r.host); return !h || (!h.conn && now >= h.left + GRACE); };
+/** A host whose connection only blinks stays host. After the grace time, or when they leave on purpose, the longest-connected person takes over for good. */
+function passHost(r: Room, now: number, must = adrift(r, now)) { const next = must ? people(r).sort((a, b) => a.at - b.at)[0] : null; if (!next || same(next.name, r.host)) return false; r.host = next.name; return true; }
 export function drop(r: Room, name: string, now: number) {
   const m = find(r, name); if (!m || !m.conn) return; m.conn = false; m.left = now; m.seen = lastEvent(r);
-  if (same(r.host, name)) { const next = people(r).sort((a, b) => a.at - b.at)[0]; if (next) r.host = next.name; } if (!people(r).length) r.empty = now; syncConn(r);
+  if (!people(r).length) r.empty = now; syncConn(r);
 }
 /** Leaving on purpose. In the lobby the seat is given up; in a game it is kept in case you change your mind. */
-export function leave(r: Room, name: string, now: number) { drop(r, name, now); if (r.phase === 'lobby') r.members = r.members.filter((m) => !same(m.name, name)); }
+export function leave(r: Room, name: string, now: number) { drop(r, name, now); if (r.phase === 'lobby') r.members = r.members.filter((m) => !same(m.name, name)); if (same(r.host, name)) passHost(r, now, true); }
 function syncConn(r: Room) { r.game?.players.forEach((P) => { const m = find(r, P.name); P.conn = !!m && (m.conn || m.bot); }); }
 
 const CHOICES: Record<string, readonly any[]> = { mode: Object.keys(MODES), acts: ['off', 'rare', 'normal', 'cruel'], creatures: ['off', 'helpers', 'few', 'many'], timer: [0, 45, 60, 90, 120], pace: ['relaxed', 'normal', 'quick'], target: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], handLimit: [7, 8, 9, 10, 12, 15], starting: ['normal', 'rich'], teamSize: [2, 3], diff: ['', 'Medium', 'Hard', 'Brutal'], realm: ['', ...Object.keys(REALMS)] };
@@ -106,15 +109,15 @@ const botTalk = (g: Game) => g.offers.some((o) => g.players.some((P, i) => P.bot
 const botWaits = (g: Game) => g.offers.some((o) => g.players[o.from].bot && !g.players.some((_, i) => i !== o.from && o.ans[i] === 'yes') && g.players.some((_, i) => i !== o.from && (o.to === null || o.to === i) && !o.ans[i]));
 /** When the room next needs to act on its own, or 0 for never. */
 export function nextWake(r: Room, now: number): number {
-  if (!people(r).length) return (r.empty || now) + (r.phase === 'game' ? GAME_TTL : LOBBY_TTL); const g = r.game; if (r.phase !== 'game' || !g || g.phase === 'over' || r.paused) return 0;
-  const w: number[] = [], wait = G.waiting(g); if (r.turnEnd) w.push(r.turnEnd); if (r.pendEnd) w.push(r.pendEnd);
+  if (!people(r).length) return (r.empty || now) + (r.phase === 'game' ? GAME_TTL : LOBBY_TTL); const g = r.game, h = find(r, r.host), hw = h && !h.conn ? Math.max(now + 50, h.left + GRACE) : 0; if (r.phase !== 'game' || !g || g.phase === 'over' || r.paused) return hw;
+  const w: number[] = hw ? [hw] : [], wait = G.waiting(g); if (r.turnEnd) w.push(r.turnEnd); if (r.pendEnd) w.push(r.pendEnd);
   for (const p of wait) { const P = g.players[p]; if (P.bot) continue; const m = find(r, P.name); if (!m || !m.conn) w.push(Math.max(r.busy + 600, (m?.left ?? 0) + GRACE)); else if (r.forced === g.turnNo && p === g.turn) w.push(r.busy + 600); }
   if (wait.some((p) => isBot(r, p)) || r.botQ.length || botTalk(g)) { if (!r.botAt) r.botAt = botTalk(g) ? now + 1300 : botWaits(g) ? now + 12_000 : Math.max(r.busy, now) + 900; w.push(r.botAt); }
   return w.length ? Math.max(now + 50, Math.min(...w)) : 0;
 }
 /** Does whatever is due. Returns true if anything changed. */
 export function tick(r: Room, now: number): boolean {
-  const g = r.game; if (!people(r).length || r.phase !== 'game' || !g || g.phase === 'over' || r.paused) return false; let did = false; const mv = (p: number, a: Intent) => { G.act(g, p, a); quick(r); did = true; };
+  const g = r.game, moved = passHost(r, now); if (!people(r).length || r.phase !== 'game' || !g || g.phase === 'over' || r.paused) return moved; let did = false; const mv = (p: number, a: Intent) => { G.act(g, p, a); quick(r); did = true; };
   const wait = G.waiting(g);
   for (const p of wait) {
     const P = g.players[p]; if (P.bot) continue; const m = find(r, P.name), gone = (!m || !m.conn) && now >= Math.max(r.busy + 600, (m?.left ?? 0) + GRACE), late = r.pendEnd > 0 && now >= r.pendEnd, over = !G.isBlitz(g) && !g.pend.length && p === g.turn && r.turnEnd > 0 && now >= r.turnEnd, again = r.forced === g.turnNo && p === g.turn && now >= r.busy + 600;
@@ -125,7 +128,7 @@ export function tick(r: Room, now: number): boolean {
     for (const p of order) { if (!talk && !wait.includes(p) && !r.botQ.includes(p)) continue; const a = botMove(g, p); if (a) { mv(p, a); break; } r.botQ = r.botQ.filter((x) => x !== p); const o = g.offers.find((x) => x.from === p); if (o && !talk) { mv(p, { a: 'cancel', id: o.id }); break; } }
   }
   if (!did && G.isBlitz(g) && g.phase !== 'setup' && r.turnEnd && now >= r.turnEnd) { G.blitzTick(g); did = true; }
-  if (did) after(r, now); return did;
+  if (did) after(r, now); return did || moved;
 }
 
 /* ------------------------------------------------------------------ what gets sent */

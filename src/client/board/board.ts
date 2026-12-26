@@ -42,7 +42,8 @@ export class Board {
   }
   /** Screen edges taken by panels. The island is framed in what is left. */
   pad = { l: 0, t: 0, r: 0, b: 0 };
-  setPad(p: { l: number; t: number; r: number; b: number }, move = true) { const o = this.pad; if (o.l === p.l && o.t === p.t && o.r === p.r && o.b === p.b) return; this.pad = { ...p }; this.resize(); if (this.turning && this.mapId) this.orbit(); else if (move && this.mapId && !this.kept && !this.moved) void this.home(); }
+  private padKey = '';
+  setPad(p: { l: number; t: number; r: number; b: number }, move = true) { const k = JSON.stringify([p, this.chips, this.host.clientWidth, this.host.clientHeight]); if (k === this.padKey) return; this.padKey = k; this.pad = { ...p }; this.resize(); if (this.turning && this.mapId) this.orbit(); else if (move && this.mapId && !this.kept && !this.moved) void this.home(); }
   /** True once a player has moved the camera away from the usual view. */
   moved = false; drag = false; onFree: ((free: boolean) => void) | null = null;
   resize = () => { const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight, size = `${w}x${h}x${this.ren.getPixelRatio()}`, same = size === this.size; if (!same) { this.size = size; this.ren.setSize(w, h, false); } this.cam.aspect = this.diceCam.aspect = w / h; const p = this.pad; this.cam.setViewOffset(w, h, (p.r - p.l) / 2, (p.b - p.t) / 2, w, h); this.diceCam.setViewOffset(w, h, (p.r - p.l) / 2, (p.b - p.t) / 2, w, h); const u = Math.max(56, Math.min(92, Math.min(w, h) * 0.1)), D = h / (2 * u * Math.tan((this.diceCam.fov * Math.PI) / 360)); this.diceCam.far = D + 40; this.diceCam.position.copy(UP).multiplyScalar(D); this.diceCam.lookAt(0, 0, 0); this.diceZ = (0.2 * (h - p.t - p.b)) / u / UP.y; this.cam.updateProjectionMatrix(); this.diceCam.updateProjectionMatrix(); this.busyUntil = performance.now() + 500; if (!same && this.mapId) { this.ren.clear(); this.ren.render(this.sc, this.cam); } }; // a new size wipes the picture, so it is drawn again at once
@@ -94,7 +95,7 @@ c*=mix(vec3(.55,.75,1.25),vec3(1.),lum)*lum;c=mix(c,far,smoothstep(45.,130.,L));
 
   /* ---------------------------------------------------------------- state -> meshes */
   setRealm(g: GameLike) {
-    const L = (this.look = LOOKS[g.realm] ?? LOOKS.known); this.realm = g.realm; const u = this.seaU; u.deep.value.set(L.sea[0]); u.mid.value.set(L.sea[1]); u.shal.value.set(L.sea[2]); u.foam.value.set(L.foam); u.far.value.set(L.sky); u.wav.value = L.wave; this.sc.background = new T.Color(L.sky); this.sc.fog = new T.Fog(L.sky, L.fog[0], L.fog[1]); this.sun.color.set(L.sun); this.hemi.color.set(L.hemi[0]); this.hemi.groundColor.set(L.hemi[1]); this.ren.toneMappingExposure = L.exp; this.setNight(false, true);
+    const L = (this.look = LOOKS[g.realm] ?? LOOKS.known); this.realm = g.realm; const u = this.seaU; u.deep.value.set(L.sea[0]); u.mid.value.set(L.sea[1]); u.shal.value.set(L.sea[2]); u.foam.value.set(L.foam); u.far.value.set(L.sky); u.wav.value = L.wave; this.sc.background = new T.Color(L.sky); this.sc.fog = new T.Fog(L.sky, L.fog[0], L.fog[1]); this.mist(); this.sun.color.set(L.sun); this.hemi.color.set(L.hemi[0]); this.hemi.groundColor.set(L.hemi[1]); this.ren.toneMappingExposure = L.exp; this.setNight(false, true);
   }
   nightK = 0; setNight(on: boolean, now = false) { const L = this.look, a = this.nightK, b = on ? 1 : 0; const f = (t: number) => { const k = (this.nightK = a + (b - a) * t); this.sun.intensity = L.sunI * (1 - 0.72 * k); this.sun.color.set(mix(L.sun, '#8fb0ff', k * 0.8)); this.hemi.intensity = L.hemi[2] * (1 - 0.45 * k); (this.sc.background as T.Color).set(mix(L.sky, '#050b18', k * 0.75)); this.seaU.far.value.copy(this.sc.background as T.Color); (this.sc.fog as T.Fog).color.copy(this.sc.background as T.Color); this.seaU.lum.value = 1 - 0.55 * k; }; if (now) f(1); else if (a !== b) void this.tw(1400, f); }
   /** Makes the scene match a game state. Cheap when little has changed. */
@@ -197,24 +198,39 @@ c*=mix(vec3(.55,.75,1.25),vec3(1.),lum)*lum;c=mix(c,far,smoothstep(45.,130.,L));
   under(x: number, y: number) { const r = this.ren.domElement.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), this.cam); const p = ray.ray.intersectPlane(new T.Plane(V3(0, 1, 0), -0.5), V3()); if (!p) return -1; let b = -1, bd = 1.8; for (const [id, o] of this.tiles) { const d = Math.hypot(o.g.position.x - p.x, o.g.position.z - p.z); if (d < bd) { bd = d; b = id; } } return b; }
 
   /* ---------------------------------------------------------------- camera */
-  /** Finds the closest camera that still shows every land tile, with room for the panels. */
   /** How close the camera can come with everything in view, and where it has to look so that sits in the middle of the free space. */
-  fit(near = 14) {
-    const c = this.cam.clone(), w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight, p = this.pad, m = Math.min(w, h) * 0.022, v = V3(), ps: T.Vector3[] = [];
+  private solve(near: number, p = this.pad) {
+    const c = this.cam.clone(), w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight, m = Math.min(w, h) * 0.022, v = V3(), ps: T.Vector3[] = [];
     const swim = new Set([...this.beasts.values()].map((x) => x.tile)); for (const o of this.tiles.values()) { const wet = isWater(o.t.t), here = wet && swim.has(o.t.id); if (wet && !o.num && !here) continue; const q = o.g.position, r = here ? 1.5 : wet ? 0.7 : 1.9; for (const [x, z] of [[-r, 0], [r, 0], [0, -r], [0, r]]) ps.push(V3(q.x + x, 0.4, q.z + z)); } for (const x of this.harbs) if (x.userData.sign) { const q = x.userData.sign.position as T.Vector3; for (const k of [-0.8, 0.8]) ps.push(V3(q.x + k, 0.9, q.z)); }
-    const x0 = (2 * (p.l + m)) / w - 1, x1 = 1 - (2 * (p.r + m)) / w, y0 = (2 * (p.b + m)) / h - 1, y1 = 1 - (2 * (p.t + m)) / h, H = Math.tan((c.fov * Math.PI) / 360), t = this.centre.clone(); let best = { d: 90, t: t.clone() }, lo = near, hi = 150;
+    const x0 = (2 * (p.l + m)) / w - 1, x1 = 1 - (2 * (p.r + m)) / w, y0 = (2 * (p.b + m)) / h - 1, y1 = 1 - (2 * (p.t + m)) / h, H = Math.tan((c.fov * Math.PI) / 360), t = this.centre.clone(); let best = { d: 90, t: t.clone() }, lo = near, hi = 200;
     for (let i = 0; i < 13; i++) {
       const d = (lo + hi) / 2; let ok = false; for (let j = 0; j < 4; j++) { c.position.copy(t).addScaledVector(UP, d); c.lookAt(t); c.updateMatrixWorld(); let ax = 9, bx = -9, ay = 9, by = -9; for (const q of ps) { v.copy(q).project(c); ax = Math.min(ax, v.x); bx = Math.max(bx, v.x); ay = Math.min(ay, v.y); by = Math.max(by, v.y); } const ex = (ax + bx - x0 - x1) / 2, ey = (ay + by - y0 - y1) / 2; ok = bx - ax <= x1 - x0 && by - ay <= y1 - y0; if (Math.abs(ex) < 0.004 && Math.abs(ey) < 0.004) break; t.x += ex * H * c.aspect * d; t.z -= (ey * H * d) / UP.y; }
       if (ok) { hi = d; best = { d, t: t.clone() }; } else lo = d;
     } return best;
   }
-  home(now = false) { const { d, t } = this.fit(), c = t.clone().add(UP.clone().multiplyScalar(d)); this.home0.copy(c); this.kept = null; if (this.moved) { this.moved = false; this.onFree?.(false); } if (now) { this.flight++; this.ctl.target.copy(t); this.cam.position.copy(c); this.ctl.update(); return Promise.resolve(); } return this.fly(t, c, 900); }
+  /** The two places the status chips can have (screen pixels), and whether they are at the bottom one. */
+  chips: Record<'t' | 'b', number[]> | null = null; low = false; onLow: ((low: boolean) => void) | null = null; private chose = '';
+  /** How many numbers and harbour signs would lie in this box, seen from this camera. */
+  private hits([x0, y0, x1, y1]: number[], s: { d: number; t: T.Vector3 }) {
+    const c = this.cam.clone(), w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight, v = V3(); c.position.copy(s.t).addScaledVector(UP, s.d); c.lookAt(s.t); c.updateMatrixWorld(); let n = 0;
+    const see = (q: T.Vector3, a: number) => { v.copy(q).project(c); const x = ((v.x + 1) * w) / 2, y = ((1 - v.y) * h) / 2; if (x + a > x0 && x - a < x1 && y > y0 && y - 30 < y1) n++; };
+    for (const o of this.tiles.values()) if (o.tag) see(o.tag.position.clone().add(o.g.position), 15); for (const x of this.harbs) if (x.userData.sign) see(x.userData.sign.position, 22); return n;
+  }
+  /** The closest view of the whole island that leaves room for the panels and hides no number under the status chips. They get the free corner, and keep it for the whole game. */
+  fit(near = 14) {
+    const p = this.pad, all = this.solve(near), c = this.chips, key = `${this.mapId}|${this.size}`; if (!c) return all;
+    const clear = (k: 't' | 'b') => { for (let x = 0; x < 230; x += 22) { const s = x ? this.solve(near, { ...p, r: p.r + x }) : all; if (!this.hits(c[k], s)) return { x, s }; } return { x: 999, s: all }; };
+    if (this.chose !== key) { const t = clear('t'); this.low = !!t.x && clear('b').x < t.x; this.chose = key; this.onLow?.(this.low); } return clear(this.low ? 'b' : 't').s;
+  }
+  /** The mist starts behind the island however far the camera has to stand, so big maps on small screens stay clear. */
+  far = 0; mist(d = this.far) { this.far = d; this.ctl.maxDistance = Math.max(70, d * 1.3); const f = this.sc.fog as T.Fog | null, x = Math.max(0, d - 42); if (f && this.look) { f.near = this.look.fog[0] + x; f.far = this.look.fog[1] + x; } }
+  home(now = false) { const { d, t } = this.fit(), c = t.clone().add(UP.clone().multiplyScalar(d)); this.mist(d); this.home0.copy(c); this.kept = null; if (this.moved) { this.moved = false; this.onFree?.(false); } if (now) { this.flight++; this.ctl.target.copy(t); this.cam.position.copy(c); this.ctl.update(); return Promise.resolve(); } return this.fly(t, c, 900); }
   /** The opening: from far out at sea, round the island, down to the table view. */
-  intro() { const { d, t } = this.fit(), n = ++this.flight, p = V3(); this.kept = null; return this.tw(2700, (k) => { if (n !== this.flight) return; const s = ease(k), a = -1.5 * (1 - s), l = d * (1.75 - 0.75 * s), h = 0.5 + (UP.y - 0.5) * s, f = Math.sqrt(1 - h * h); p.set(Math.sin(a) * f, h, Math.cos(a) * f); this.ctl.target.copy(t); this.cam.position.copy(t).addScaledVector(p, l); }); }
+  intro() { const { d, t } = this.fit(), n = ++this.flight, p = V3(); this.mist(d); this.ctl.maxDistance = d * 1.8; this.kept = null; return this.tw(2700, (k) => { if (n !== this.flight) return; const s = ease(k), a = -1.5 * (1 - s), l = d * (1.75 - 0.75 * s), h = 0.5 + (UP.y - 0.5) * s, f = Math.sqrt(1 - h * h); p.set(Math.sin(a) * f, h, Math.cos(a) * f); this.ctl.target.copy(t); this.cam.position.copy(t).addScaledVector(p, l); }).then(() => this.mist(d)); }
   /** A view from which the whole island stays in sight while it turns. */
   orbit() {
     const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight, p = this.pad, k = Math.tan((this.cam.fov * Math.PI) / 360), fh = Math.max(0.25, (h - p.t - p.b) / h), fw = Math.max(0.2, (w - p.l - p.r) / w), R = this.radius + 2.4, d = Math.max((R * 0.92) / (k * fh), (R * 1.04) / (k * this.cam.aspect * fw));
-    this.flight++; this.kept = null; this.ctl.target.copy(this.centre); this.cam.position.copy(this.centre).addScaledVector(UP, Math.min(118, d)); this.ctl.update();
+    this.flight++; this.kept = null; this.mist(Math.min(190, d)); this.ctl.target.copy(this.centre); this.cam.position.copy(this.centre).addScaledVector(UP, Math.min(190, d)); this.ctl.update();
   }
   /** Slowly circles the island (home screen). Call it every frame through `turning`. */
   turning = false;

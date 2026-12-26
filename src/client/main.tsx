@@ -7,7 +7,7 @@ import { auto, build, cancelSpot, spotNow } from './act';
 import { onState, skip } from './director';
 import { doing, onRoom } from './net';
 import { play, wakeSound } from './sound';
-import { S, isHost, open, set, shutSheet, useStore } from './store';
+import { S, isHost, keep, open, set, shutSheet, useStore } from './store';
 import { Sprite } from './icons';
 import { TipHost } from './ui/bits';
 import { Game, primary } from './ui/game';
@@ -40,7 +40,7 @@ addEventListener('keydown', (e) => {
   if (S.mode || spotNow()) return; const n = '12345'.indexOf(k); if (n >= 0) { const w = (['trail', 'lane', 'camp', 'town', 'hold'] as const)[n]; build(w); return; } const s = ({ b: 'build', t: 'trade', w: 'well', p: 'pacts', l: 'log', m: 'about', h: 'rules', o: 'options' } as any)[k]; if (s) { play('tap'); if (S.sheet === s) shutSheet(); else open(s); }
 });
 addEventListener('pointerdown', wakeSound, { capture: true }); addEventListener('resize', () => { sizes(); scene?.refresh(); }); addEventListener('hashchange', () => { if (S.screen === 'home') set({}); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { document.title = 'Bricks & Betrayal'; if (S.screen === 'game') (navigator as any).wakeLock?.request('screen').then((l: any) => { lock = l; }, () => {}); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && S.screen !== 'home') keep('bb.at', String(Date.now())); if (!document.hidden) { document.title = 'Bricks & Betrayal'; if (S.screen === 'game') (navigator as any).wakeLock?.request('screen').then((l: any) => { lock = l; }, () => {}); } });
 render(<App />, document.getElementById('app')!); void isHost;
 if (import.meta.env.MODE === 'test') void import('./testing').then((m) => m.expose());
 void import('./scene').then(async (m) => { scene = m; await m.mount(); set({}); });

@@ -55,7 +55,7 @@ export function publicRenown(g: Game, p: number) {
 export const secretRenown = (g: Game, p: number) => g.players[p].cards.filter((c) => CARDS[c.k].secret).length + (g.players[p].ambition?.done ? 2 : 0);
 export const renown = (g: Game, p: number) => publicRenown(g, p) + secretRenown(g, p);
 export function relicHolder(g: Game): number {
-  if (!tw(g, 'relic')) return -1;
+  if (!tw(g, 'relic') || g.phase === 'setup') return -1; // nobody holds it before the first turn, and in a blind start nobody may know
   const m = g.tiles.find((t) => t.mark); if (!m) return -1;
   const s: Record<number, number> = {}; for (const b of buildsAt(g, m.id)) s[b.p] = (s[b.p] ?? 0) + b.lv;
   const o = Object.entries(s).sort((a, b) => b[1] - a[1]); return o.length && (o.length === 1 || o[0][1] > o[1][1]) ? Number(o[0][0]) : -1;
@@ -250,10 +250,14 @@ export const stealRandom = (g: Game, from: number, to: number): number => { cons
 const loseRandom = (g: Game, p: number, set = [...BASIC, GLIM], toCairn = true): number => { const h = g.players[p].hand, n = set.reduce((a, i) => a + h[i], 0); if (!n) return -1; let x = randInt(g, n); for (const i of set) if ((x -= h[i]) < 0) { h[i]--; if (toCairn) g.cairn[i]++; g.players[p].st.robbed++; return i; } return -1; };
 
 /* ------------------------------------------------------------------ setup */
-/** Saving the island together, by number of players: the renown each brings on average, and how much Ruin the island can take. */
+/** Creatures that mean trouble, by the host's choice and the number of players. */
+const troubles = (creatures: string, nP: number) => (creatures === 'off' || creatures === 'helpers' ? 0 : (nP <= 4 ? 1 : nP <= 6 ? 2 : 3) + (creatures === 'many' ? 1 : 0));
+/** Saving the island together, by number of players: the renown each brings on average, and how much Ruin the island can take on normal settings. */
 /** The Well can calm the island only a few times a round, so a big table can't pray its way out. */
 export const calmsLeft = (g: Game) => Math.ceil(g.players.length / 4) - g.calms;
-export const COOP = { goal: [0, 5, 5, 6.5, 7, 7, 7, 7, 7, 8, 8], ruin: [0, 34, 34, 26, 20, 14, 13, 12, 13, 10, 10], betrayer: [0, 34, 34, 26, 24, 18, 14, 14, 14, 11, 12] };
+export const COOP = { goal: [0, 5, 5, 6.5, 7, 7, 7, 7, 7, 8, 8], ruin: [0, 22, 22, 18, 13, 13, 12, 12, 12, 10, 10], betrayer: [0, 22, 22, 18, 19, 16, 13, 13, 13, 11, 12] };
+/** Wilder settings bring more Ruin every round, so the island can take a little more of it, but not all of it: they stay harder. */
+export function ruinLimit(set: Settings, nP: number) { const rate = (c: string, acts: boolean) => troubles(c, nP) * 0.85 + (acts ? 0.6 * (nP >= 7 ? 2 : 1) : 0) + nP / 6; return Math.max(4, Math.round(COOP[set.mode === 'betrayer' ? 'betrayer' : 'ruin'][nP] * (rate(set.creatures, set.acts !== 'off') / rate('few', true)) ** 0.75)); }
 export interface Seat { name: string; color: number; bot: boolean; team: number }
 export function newGame(id: string, seed: number, set: Settings, seats: Seat[]): Game {
   const m = mapById(set.map)!; const s = { rng: seed | 0 }; const { tiles, harbours } = dealMap(m, set.reshuffle ? 1 + randInt(s, 3) : 0);
@@ -274,7 +278,7 @@ export function newGame(id: string, seed: number, set: Settings, seats: Seat[]):
   if (mod('fog') && !m.twists.includes('fog')) shuffle(g, g.tiles.filter((t) => 'WCSGMU'.includes(t.t))).slice(0, Math.round(m.land * 0.34)).forEach((t) => (t.fog = true));
   const hid = g.tiles.filter((t) => t.fog); // deal hidden land afresh, so nobody can look it up
   for (let i = 0; i < 12 && hid.length; i++) { const x = shuffle(g, hid.map((t) => [t.t, t.n] as const)); hid.forEach((t, k) => { [t.t, t.n] = x[k]; }); if (!hid.some((t) => pips(t.n) === 5 && near(g, t).some((o) => pips(o.n) === 5 && o.n))) break; }
-  if (isIsland(g)) { g.goal = Math.round(nP * COOP.goal[nP] + 2); g.ruinMax = COOP[set.mode === 'betrayer' ? 'betrayer' : 'ruin'][nP]; if (mod('head')) g.goal += nP; if (set.mode === 'betrayer') g.traitor = randInt(g, nP); }
+  if (isIsland(g)) { g.goal = Math.round(nP * COOP.goal[nP] + 2); g.ruinMax = ruinLimit(set, nP); if (mod('head')) g.goal += nP; if (set.mode === 'betrayer') g.traitor = randInt(g, nP); }
   for (const h of g.harbours) { const t = T(g, h.tile); if (!graph(g).e.get(eid(t.q, t.r, h.e))!.lane) h.inland = true; } if (tw(g, 'turtle')) wakeIslands(g); if (tw(g, 'rift')) g.shiftAt = nP >= 7 ? 1 + randInt(g, 2) : 2 + randInt(g, 3);
   ev(g, 'start', { map: m.id }); if (!g.blind) wake(g);
   if (g.traitor >= 0) ev(g, 'notice', { only: [g.traitor], text: 'You are the Betrayer. Help just enough to stay hidden. You win if Ruin fills.' });
@@ -284,7 +288,7 @@ export function newGame(id: string, seed: number, set: Settings, seats: Seat[]):
 /** Puts the creatures and the witch on the map. After a blind landing they keep away from the camps. */
 function wake(g: Game) {
   const set = g.set, nP = g.players.length; if (set.creatures !== 'off') {
-    const R = REALMS[g.realm], helpers = shuffle(g, [...R.helpers]), men = shuffle(g, [...R.beasts]), nm = set.creatures === 'helpers' ? 0 : Math.min(men.length, (nP <= 4 ? 1 : nP <= 6 ? 2 : 3) + (set.creatures === 'many' ? 1 : 0)), nh = Math.min(helpers.length, set.creatures === 'many' || nP > 6 || set.creatures === 'helpers' ? 2 : 1);
+    const R = REALMS[g.realm], helpers = shuffle(g, [...R.helpers]), men = shuffle(g, [...R.beasts]), nm = Math.min(men.length, troubles(set.creatures, nP)), nh = Math.min(helpers.length, set.creatures === 'many' || nP > 6 || set.creatures === 'helpers' ? 2 : 1);
     for (const k of [...men.slice(0, nm), ...helpers.slice(0, nh)]) { const d = BEASTS[k], c = g.tiles.filter((t) => !t.fog && !t.mark && d.on.includes(t.t) && !g.creatures.some((x) => x.tile === t.id)); const crowd = (t: Tile) => (g.builds.length && !d.helper ? buildsAt(g, t.id).length * 9 : 0), poor = d.helper ? c : c.sort((a, b) => pips(a.n) + crowd(a) - pips(b.n) - crowd(b)).slice(0, Math.max(3, c.length >> 1)); if (poor.length) g.creatures.push({ k, tile: pick(g, poor).id, helper: !!d.helper, sleep: d.helper ? 0 : 1, paid: [] }); }
   }
   g.witch = pick(g, g.tiles.filter((t) => 'WGM'.includes(t.t) && !t.fog)).id;

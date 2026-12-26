@@ -12,7 +12,7 @@ import { MODE_SAYS, mapSaysPlain, modSays, realmSays, SETTINGS } from '../explai
 import { Icon } from '../icons';
 import { play } from '../sound';
 import { S, isHost, open, set, setOpt, shutSheet, toast, type View } from '../store';
-import { Btn, Cards, Crest, Info, Panel, Pick, Price, Seg, Switch, canFull, goFull, isFull, plural } from './bits';
+import { Btn, Cards, Crest, Info, Panel, Pick, Price, Seg, Switch, TIMES, canFull, goFull, isFull, plural } from './bits';
 import { PactLine } from './game';
 import { goHome, share } from './lobby';
 import { Rules } from './rules';
@@ -64,7 +64,7 @@ function Well({ g }: { g: View }) {
   return <Panel title="The Well" close={shutSheet} info={<Info t="The Well" x={<><p>Throw in {cost} different cards and the Well offers you two of its own. You keep one.</p><p>Mostly food brings Hearth cards, mostly materials Craft cards, and any Glimmer brings a Hex card.</p></>} />}>
     {P.cards.length > 0 && <><h3>Your cards</h3><ul class="mycards">{P.cards.map((c) => { const why = when(c), d = CARDS[c.k]; return <li class={d.fam}><i class={`mini ${d.fam}`} dangerouslySetInnerHTML={{ __html: art(c.k) }} /><span><em>{FAM[d.fam]}</em><b>{d.name}</b><small>{d.text}</small>{why && <small class="miss">{why}</small>}</span>{!d.secret && <Btn k={why ? '' : 'main'} n="Play" off={!!why || S.playing} on={() => { if (inputs[c.k]) setCard(c); else playNow(c); }} />}</li>; })}</ul></>}
     <h3>Make an offering: {plural(cost, 'different card')}</h3><Later g={g} /><Pick label="Your offering" v={pay} max={P.hand.map((x) => Math.min(1, x))} set={setPay} full={n >= cost} />
-    {island && <div class="set"><span>Calm the island instead<Info t="Calm the island" x={`You get no card. Ruin drops by 1. The island only listens ${max === 1 ? 'once' : `${max} times`} a round, whoever asks.`} />{left < 1 && <small class="miss">It has listened enough this round.</small>}</span><Switch label="Calm the island instead" v={calm} off={left < 1} set={setCalm} /></div>}{g.my.traitor && !g.exposed && <div class="set trait"><span>Whisper to the deep<Info t="Whisper" x="Only you see this. It hides inside your offering, and Ruin rises by 1 more when the next round begins. Once a round." /></span><Switch label="Whisper to the deep" v={low} off={!!g.my.whisper} set={setLow} /></div>}
+    {island && <div class="set"><span>Calm the island instead<Info t="Calm the island" x={`You get no card. Ruin drops by 1. It works ${TIMES[max]} a round for the whole table.`} />{left < 1 && <small class="miss">Used up this round.</small>}</span><Switch label="Calm the island instead" v={calm} off={left < 1} set={setCalm} /></div>}{g.my.traitor && !g.exposed && <div class="set trait"><span>Whisper to the deep<Info t="Whisper" x="Only you see this. It hides inside your offering, and Ruin rises by 1 more when the next round begins. Once a round." /></span><Switch label="Whisper to the deep" v={low} off={!!g.my.whisper} set={setLow} /></div>}
     <div class="rowb end"><p class="note">{n < cost ? `${n} of ${cost} chosen` : calm ? 'Ruin will drop by 1.' : `Brings a ${FAM[fam]} card.`}</p><Btn k="main big" ic="well" n="Throw them in" off={n !== cost || !myMove(g)} on={async () => { if (await act({ a: 'well', pay, ...(calm && island ? { calm: true } : {}), ...(low ? { whisper: true } : {}) })) { setPay(none()); if (low) toast('Nobody heard you.'); setLow(false); if (!calm) shutSheet(); } }} /></div></Panel>;
 }
 /** Cards that need a spot on the map, or nothing at all. */

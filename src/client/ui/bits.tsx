@@ -37,6 +37,8 @@ export function Btn({ n, k = '', ic, on, off, why, title, id, small }: { n?: Com
 export function Seg<T>({ v, opts, set, off, label }: { v: T; opts: readonly [T, ComponentChildren][]; set: (v: T) => void; off?: boolean; label: string }) {
   return <div class="seg" role="radiogroup" aria-label={label}>{opts.map(([k, n]) => <button type="button" role="radio" aria-checked={k === v} disabled={off && k !== v} class={k === v ? 'on' : ''} onClick={() => { if (!off && k !== v) { play('tap'); set(k); } }}>{n}</button>)}</div>;
 }
+/** For "twice a round" and the like. */
+export const TIMES = ['never', 'once', 'twice', 'three times'];
 export const Switch = ({ v, set, off, label }: { v: boolean; set: (v: boolean) => void; off?: boolean; label: string }) => <button type="button" class={`switch${v ? ' on' : ''}`} role="switch" aria-checked={v} aria-label={label} disabled={off} onClick={() => { play('tap'); set(!v); }}><i /></button>;
 
 /* ------------------------------------------------------------------ players, prices and cards */

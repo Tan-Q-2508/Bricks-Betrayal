@@ -1,39 +1,22 @@
-# Bricks & Betrayal: the plan
+# Bricks & Betrayal: how the game works
 
 An online island-settlement game for 2 to 10 friends, each on their own device. Free to play, free to host, no accounts.
 
-**This is an original game, not a copy of Catan.** It belongs to the same family (hex tiles, dice, trading, building), but the rules, resources, creatures, art, card names and all 108 maps are our own. I studied the published expansions to learn which *kinds* of maps and rules people enjoy. None of their layouts, art or text are reused.
+**This is an original game, not a copy of Catan.** It belongs to the same family (hex tiles, dice, trading, building), but the rules, resources, creatures, art, card names and all the maps are our own. I studied published expansions and house rules to learn which *kinds* of things people enjoy. None of their layouts, art or text are reused.
 
-All costs, odds and timings below are starting values. Bots will play thousands of games to tune them before you play.
-
----
-
-## 1. What the research says, and what we do about it
-
-| Finding | What we do |
-|---|---|
-| In one fan poll, Cities & Knights took 58% of votes, with Seafarers second. Traders & Barbarians is usually third. | Deeper building (camp, town, stronghold) and sea travel are in the core game, not add-ons. |
-| Colonist's own player poll put Explorers & Pirates last, possibly because it changes the base game most. | The main loop stays simple: roll, trade, build. Twists sit on top and can be switched off. |
-| One rules guide calls exploring hidden tiles among the most replayable map ideas. | A whole realm of hidden-tile maps, plus a switch that adds it to any map. |
-| The most common house rule protects weak players from the robber early on. | "Gentle start" is on by default. |
-| People complain about dice luck. "Balanced dice" and small consolation tokens are popular fixes. | A fair-dice option, and Grit tokens when a roll gives you nothing. |
-| Colonist puts expansions and extra maps behind membership. Its fast mode seats 8 and is over in under 10 minutes. | Everything is unlocked for everyone. We add our own fast mode, Blitz. |
-| Designers say good catch-up rules create choices, while bad ones just punish the leader. | Nothing in the game targets the leader automatically. |
-| The biggest problem with 6+ players is waiting for your turn. | Partner turns (section 3). |
-
-The polls are small and come from keen fans, so I treat them as hints, not proof.
+What is in it: 16 realms, 144 maps, 26 map twists and 31 mods.
 
 ---
 
-## 2. The idea
+## 1. The idea
 
 **The island is alive, and it remembers what you promise.**
 
-Rival houses are shipwrecked on islands that shake, flood, burn and drift. You settle the land, bargain with old creatures, and make promises to each other. You can break those promises, but not for free.
+You settle land that shakes, floods, burns and drifts, bargain with old creatures, and make promises to each other. You can break those promises, but not for free.
 
-First to **10 renown** triggers the final round. Everyone gets the same number of turns.
+The first to reach **10 renown** starts the last round. Everyone else still gets one more turn. Then the most renown wins.
 
-### Resources: seven, not five
+### Seven resources
 
 | Resource | Comes from | Kind |
 |---|---|---|
@@ -41,11 +24,11 @@ First to **10 renown** triggers the final round. Everyone gets the same number o
 | Clay | Clay Banks | Material |
 | Stone | Quarry | Material |
 | Grain | Grain Terraces | Food |
-| Fish | Fishing Shoals (sea tiles) | Food |
+| Fish | Fishing Shoals, out in the sea | Food |
 | Venison | Hunting Moor | Food |
-| Glimmer | Old Ruins, creatures | Rare magic |
+| Glimmer | Old Ruins and creatures | Rare magic |
 
-Most costs ask for "any food", so a drought hurts grain farmers while fishers and hunters do well. Disasters shift who is strong without freezing the table.
+Most costs ask for "any food", so a drought hurts grain farmers while fishers and hunters do well.
 
 ### Building
 
@@ -55,271 +38,366 @@ Most costs ask for "any food", so a drought hurts grain farmers while fishers an
 | Boat lane | 1 Timber + 1 food | – |
 | Camp | 1 Timber + 1 Clay + 2 different foods | 1 |
 | Town | 2 Stone + 1 Clay + 2 food | 2 |
-| Stronghold (max 2 each) | 2 Stone + 2 Clay + 1 Timber + 1 Glimmer | 3 |
-| Offering at the Well | any 3 different resources | card |
+| Stronghold (2 each) | 2 Stone + 2 Clay + 1 Timber + 1 Glimmer | 3 |
 
-Renown also comes from **titles** (three of eight are drawn each game, such as Trailblazer, Harbourmaster, Beastwarden and Oathkeeper), **secret ambitions**, and driving off creatures.
+Renown also comes from your secret ambition, your first two creature hunts, some Well cards and the titles. Two or three titles are in play each game, worth 2 each: **Trailblazer** (longest unbroken route), **Harbourmaster** (most settlements on harbours), **Beastwarden** (most creatures driven off), **Oathkeeper** (most pacts kept), **Snake in the Grass** (most pacts betrayed), **Wellkeeper** (most offerings at the Well), **Wayfarer** (most kinds of land settled), **Merchant** (most trades with other players).
 
 ---
 
-## 3. A round
+## 2. A round
 
-1. **The sky.** From round 2, an Act of God may strike. Often nothing happens.
+1. **The sky.** From round 2 an Act of God may strike. Sometimes nothing happens. With 7 or more players the sky turns twice a round, because a round takes longer.
 2. **Turns.** Roll, collect, trade, build.
-3. **The signs.** The round ends with a hint about the next one, such as "birds are leaving the coast". You can pay 1 material to brace one settlement.
+3. **The sign.** The top left corner hints at what comes next. Bracing a settlement costs 1 material and keeps it safe.
 
-Rolling a 7 **stirs a creature**: you move it. Anyone over the hand limit loses a third of their cards (their choice) to the Cairn, a shared pile that players can win from.
+A 7 **stirs a creature**: whoever rolled it sends one somewhere and takes a card from someone living there. Anyone over the hand limit gives a third of their cards to the Cairn, a shared pile that hunters win from.
 
-**Partner turns, for 6 or more players:** the player sitting opposite can build and trade with the bank during your turn. This roughly halves the wait.
+**With 6 or more players**, the player across the table may build during your turn. That roughly halves the wait.
 
 ---
 
-## 4. Acts of God
+## 3. Acts of God
 
-Default odds each round are about 45% calm, 45% disaster, 10% blessing. The host can choose Rare, Normal or Cruel. Each realm favours disasters that suit it.
+The host picks off, rare, normal or cruel. Each realm favours disasters that suit it. The same one never strikes twice in a row, and no disaster ever destroys a settlement for good. *Slanted* ones are blessings.
 
-| Disaster | Effect (one round unless noted) |
+| Act | What it does |
 |---|---|
-| Earthquake | A few tiles shatter and pay nothing |
-| Tidal wave | One coast floods and its harbours shut |
-| Drought | No Grain |
-| Flood | Low and riverside tiles waterlogged, then rich the round after |
-| Forest fire | Starts in one Wildwood and spreads, then burnt woods pay extra |
-| Eruption | Tiles by the volcano buried, then fertile for two rounds |
-| Blizzard | Quarries shut and trails cost 1 more |
-| Red tide | No Fish |
-| Great storm | No boat lanes, harbours at bank rates |
-| Sickness | Towns and strongholds pay like camps |
-| Locusts | Lose 1 food for every 4 you hold |
-| Landslide | One mountain trail blocked until someone pays 1 Stone |
-| **Bad blood** | **No trading between players** |
-| Sinkhole | One tile vanishes for two rounds and returns as something else |
-| Empty moors | Herds leave: no Venison |
-| **Continental drift** | A plate slides one tile. Settlements ride along. Trails across the fault snap, and you get the pieces back |
+| **Earthquake** | Tiles shatter and pay nothing this round. |
+| **Tidal wave** | One coast floods. Its tiles pay nothing and its harbours shut this round. |
+| **Drought** | No Grain this round. |
+| **Flood** | Low tiles are waterlogged this round, then pay one extra next round. |
+| **Forest fire** | It starts in one Wildwood and spreads. Burnt woods pay one extra next round. |
+| **Eruption** | Ash buries the tiles around the volcano this round, then feeds the soil for two rounds. |
+| **Blizzard** | Quarries are shut and every trail costs 1 more food this round. |
+| **Red tide** | No Fish this round. |
+| **Great storm** | No boat lanes can be built and harbours give no discount this round. |
+| **Sickness** | Towns and strongholds collect like camps this round. |
+| **Locusts** | Everyone loses 1 food for every 4 food they hold. |
+| **Landslide** | One Quarry is buried until someone beside it pays 1 Stone to clear it. |
+| **Bad blood** | No trading between players this round. |
+| **Sinkhole** | One tile vanishes for two rounds and comes back as something else. |
+| **Empty moors** | The herds have left. No Venison this round. |
+| *Bumper harvest* | Every food tile pays one extra this round. |
+| *Calm seas* | Everyone trades with the bank at 2 for 1 this round. |
+| *Festival* | Everyone takes 1 basic card of a random kind. |
+| *Falling star* | Everyone gains 1 Glimmer. |
+| *Great migration* | Hunting Moors pay one extra this round. |
 
-**Blessings:** bumper harvest, calm seas, festival, falling star (Glimmer), great migration.
+### When the land itself moves
 
-**Fairness rules**
-- Never the same disaster twice in a row.
-- If one event would shut down more than half of one player's income, the game picks a different spot.
-- Drift is announced a full round ahead, at most once per game outside its own realm.
-- No disaster ever destroys a settlement for good.
+On maps with Moving Continents the ground cracks a round before it goes. Players see **where**, never **what**. Where it cracks, how it moves and when is decided fresh in every game, so nobody can learn a map by heart.
 
----
+- **Drift:** a piece breaks away and floats off.
+- **Collision:** two plates meet. The land between them is pushed up into mountains, the way the Himalayas were made.
+- **Turn:** a loose piece swings round, only if it has clear water to do it in.
+- **Uplift:** the ground rises and dry fields become hills.
+- **Inlet:** the sea breaks in along the crack.
 
-## 5. Creatures
+What it does to the land depends on the movement: coasts become mountains, new shoals appear, volcanoes can break through.
 
-Drawn from public folklore in our own designs. Nothing is taken from The Witcher or any other show or game.
-
-| Menace | Origin | What it does |
-|---|---|---|
-| Kraken | Norse | Blocks boat lanes in its waters, harbours cost double |
-| Yeti | Himalayan | Shuts a quarry and steals food from neighbours |
-| Leshy | Slavic | Moves the forest: swaps two tiles |
-| Zmey, a three-headed dragon | Slavic | Burns a tile, hoards Glimmer you can win |
-| Draugr | Norse | Haunts trails: pay to build beside it |
-| Lady Midday | Slavic | Stops work in the fields |
-| Banshee | Irish | Neighbours can't trade while she wails |
-| Basilisk | Medieval European | Turns a tile to Stone |
-| Vetala | Indian | Makes you answer: give a card or reveal your hand |
-| Umibozu | Japanese | Sinks one boat lane unless paid |
-
-| Helper | Origin | What it does |
-|---|---|---|
-| Selkie | Scottish | Fish and better harbour rates |
-| Domovoi | Slavic | Shields one home from a disaster |
-| Kitsune | Japanese | One sly trade at your price |
-| Makara | Hindu | Guards a coast from waves |
-| Phoenix | Greek | Burnt land comes back rich |
-| Island turtle | Medieval bestiary | Carries a small island around the map |
-
-- **How many:** one menace for up to 4 players, two for 5 or 6, three for 7 to 10, plus at least one helper. They match the realm, so no yeti in a desert.
-- **Sending one away:** pay its offering alone, or hunt it together and share the reward.
-- **Gentle start:** creatures can't be sent at anyone with 3 renown or less.
+**What happens to your things:** settlements ride along with the ground they stand on. A trail across a crack snaps and comes back to you to build again for free. Boat lanes that run aground turn into trails. A harbour that loses the sea moves to the nearest shore. A settlement is never lost.
 
 ---
 
-## 6. The Wishing Well
+## 4. Creatures
 
-This replaces the development card pile. The Well is a real place on the map. Drop in three different resources, look at two cards, keep one. What you throw in decides which cards rise:
+From public folklore and myth, in our own designs. Which ones appear depends on the realm, the number of players and the host's choice. Drive one off by paying its offering.
+
+| Trouble | From | What it does |
+|---|---|---|
+| Kraken | Norse sea lore | Its water pays nothing. No boat lanes beside it, and harbours beside it are shut. |
+| Yeti | Himalayan folklore | Its Quarry pays nothing. When it arrives, everyone beside it loses 1 food. |
+| Leshy | Slavic folklore | Its Wildwood pays nothing. When it arrives, two tiles beside it swap numbers. |
+| Zmey | Slavic folklore | Its tile pays nothing. Whoever drives it off takes 2 Glimmer from its hoard. |
+| Draugr | Norse sagas | Its tile pays nothing. Building anything beside it costs 1 more food. |
+| Lady Midday | Slavic folklore | Her field and every field next to it pay nothing. |
+| Banshee | Irish folklore | Its tile pays nothing. Players beside it can't trade with other players. |
+| Basilisk | Medieval bestiaries | Its tile pays Stone instead of its own resource. |
+| Vetala | Indian folklore | Its tile pays nothing. Whoever sends it sees the victim's hand and picks the card. |
+| Umibozu | Japanese sea lore | Its water pays nothing. When it arrives it sinks one boat lane beside it. The owner gets the boat back. |
+| Hydra | Greek myth | Its tile pays nothing. Each time it is driven off it grows a head, so the next hunt costs 1 more food. |
+| Minotaur | Greek myth | Its tile pays nothing, and nobody can build beside it. |
+| Charybdis | Greek myth | She swallows one boat lane on arrival, and no lanes can be built beside her. The owner gets the boat back. |
+| Cacus | Roman myth | A fire giant and cattle thief. Its tile pays nothing, and everyone beside it loses 1 food when it arrives. |
+| Strix | Roman folklore | Its tile pays nothing. When it arrives, everyone beside it loses 1 random card. |
+| Lemures | Roman folklore | Restless dead. Their tile pays nothing and players beside it can't trade with other players. |
+| Rakshasa | Indian epics | A shape-shifter. Its tile pays nothing, and it moves by itself every round. |
+| Wolf pack | The wild | Their tile pays nothing. When they arrive, everyone beside them loses 1 food. |
+| Bandits | The roads | Their tile pays nothing. The bank charges players beside them 1 more card. |
+| Pirates | The sea | Their water pays nothing. No boat lanes beside them, and harbours beside them are shut. |
+
+| Helper | From | What it does |
+|---|---|---|
+| Selkie | Scottish folklore | Its shoal pays 1 extra Fish. Settlements beside it trade with the bank at 3 for 1. |
+| Domovoi | Slavic folklore | Settlements beside it are safe from disasters. |
+| Kitsune | Japanese folklore | Once a round, anyone beside it can swap 1 card for any basic card. |
+| Makara | Hindu tradition | Disasters never touch tiles within two steps of it. |
+| Phoenix | Greek myth | Its tile pays one extra, whatever the weather. |
+| Island turtle | Medieval bestiaries | Each round it brings 1 random basic card to everyone beside it. |
+| Pegasus | Greek myth | Trails and boat lanes beside it cost only 1 Timber. |
+| Lares | Roman tradition | Household guardians. Settlements beside them are safe from disasters. |
+| She-wolf | Roman legend | Each round she brings 1 random food to everyone beside her. |
+| Garuda | Hindu tradition | Disasters never touch tiles within two steps of it. |
+| Airavata | Hindu tradition | The white elephant brings rain. Its tile pays one extra, whatever the weather. |
+| Dolphins | The sea | Their shoal pays 1 extra Fish. Settlements beside them trade with the bank at 3 for 1. |
+| Travelling pedlar | The roads | Once a round, anyone beside the pedlar can swap 1 card for any basic card. |
+
+Creatures can't be sent at anyone with 3 renown or less, unless the host turns that off.
+
+---
+
+## 5. The Wishing Well
+
+There is no card pile. The Well is a real place on the map. Throw in three different cards, look at two of its cards, keep one. What you throw in decides what rises:
 
 - **Mostly food → Hearth:** harvests, healing, shelter
-- **Mostly materials → Craft:** free trails, cheaper towns
-- **Any Glimmer → Hex:** move creatures, swap tiles, bend the dice
+- **Mostly materials → Craft:** free trails, cheaper towns, toll gates
+- **Any Glimmer → Hex:** creatures, swapped tiles, bent dice
 
-A **hedge-witch** wanders the map. If she is beside your settlement, the offering costs two instead of three. About 25 card types, some worth secret renown.
-
----
-
-## 7. Pacts and betrayal
-
-This is what the name is about, and it needs no chat. Offer a pact from a short menu:
-
-- **Safe passage:** no creatures sent at each other for 2 rounds
-- **Keep clear:** you won't build on a chosen spot for 2 rounds
-- **Loan:** resources now, more back later
-- **Shared harbour:** use my trade rate for 2 rounds
-
-The game enforces pacts, but either side can press **Betray** at any time. You keep what you gained. Your victim gets a **Grudge** against you: one free steal, or one blocked trade. Everyone sees your record, and there are titles for both the most loyal and the most treacherous player.
+A witch wanders the map. Whoever lives beside her pays one card less.
 
 ---
 
-## 8. Comebacks without cheating
+## 6. Pacts and betrayal
 
-- **Grit:** a roll that gives you nothing earns 1 Grit (hold up to 5). Spend 3 for any basic resource, or 5 to re-roll. Anyone can earn it, but unlucky players earn more.
-- **Secret ambitions:** nobody is certain who is winning until the end.
-- **The Cairn:** lost cards become prizes for hunts and quests.
+- **Safe passage.** No creatures sent at each other and no stealing, for 2 rounds.
+- **Keep clear.** Neither builds a camp beside the other's trails, for 2 rounds.
+- **Loan.** Cards now, one more card back in 2 rounds.
+- **Shared harbour.** Use each other's harbour rates, for 2 rounds.
+
+The game keeps the promise for you, but either side can press **Betray**. The other player then holds a grudge: they may take one card from you, or stop your trades until the end of the next round. There are titles for the most loyal and the most treacherous player.
+
+---
+
+## 7. Coming back from behind
+
+- **Grit:** a roll that gives you nothing earns 1 Grit. 3 buy any basic card, 5 buy another roll.
+- **Secret ambitions:** nobody knows who is really winning.
+- **The Cairn:** lost cards become prizes for hunters.
 - **Rich after ruin:** burnt, flooded and buried land pays more afterwards.
-- **Creature hunts:** renown for a good moment, not only for a good start.
+- **Mods that keep it open:** Hidden Honours, Island Gifts, The Heavy Crown, Race for Firsts, What Goes Around.
 
-None of these check who is in last place. Good play still wins.
+Nothing in the normal game checks who is last. Good play still wins.
 
 ---
 
-## 9. Maps: 12 realms, 108 maps
+## 8. Realms and maps
 
-Each realm has its own look, rule, disasters and creatures. Each has nine maps: three sizes, each in **Medium / Hard / Brutal**. That is 36 maps for every group size.
+Every map is drawn for its group size, so 10 players get a much larger island than 3. Each has its own shape, twists and rough edges. The three names in a cell are Medium, Hard and Brutal.
 
-| Realm and its rule | 2–4 players | 5–6 players | 7–10 players |
+| Realm | 2–4 players | 5–6 players | 7–10 players |
 |---|---|---|---|
-| **Emberfall.** Volcanoes bury land, then enrich it | Cinder Crescent / Ashen Horseshoe / The Kiln | Twin Calderas / Lavaline / Smoking Crown | Ring of Embers / The Burning Chain / Worldforge |
-| **The Drowned Kingdom.** Tides open and close land bridges | Low Tide Causeway / Belltower Shoals / Sunken Court | Salt Cathedral / The Nine Steps / Tidewalkers | Kingdom Under / The Long Ebb / Last Dry Throne |
-| **Frostmaw.** Build trails on sea ice, until it cracks | Thin Ice / Howling Pass / White Tooth | Glacier's Gate / Broken Floe / The Long Night | Frostmaw Reach / Icebound Fleet / Avalanche Country |
-| **Whisperwood.** Tiles stay hidden until you reach them | Lantern Path / Hollow Oak / Mothlight | The Unmapped Green / Antler Court / Thornmaze | Whisperwood Deep / Forest That Moves / No Way Back |
-| **Turtleback.** Islands swim along visible routes | Two Turtles / Drifters' Rest / Shellback Bay | The Slow Race / Barnacle Crown / Migration | Great Herd / Convoy / The Oldest Turtle |
-| **Monsoon Delta.** Rivers flood, then pay double | Three Mouths / Silt and Silver / Reed Maze | Floodmark / The Braided River / Stilt Town | Mother of Rivers / Hundred Channels / The Great Swell |
-| **Saltglass.** Scarce water, rich caravan routes | Two Wells / Mirage / Dune Sea Edge | Caravan Cross / Glass Storm / The Dry Crown | The Wide Thirst / Oasis War / Sandswallowed City |
-| **The Rift.** Continents move | Hairline / Split Vale / Pulling Apart | Three Plates / The Grinding Coast / Faultwalk | Broken Continent / Collision Course / Shatterbelt |
-| **Skyshard.** Floating islands and swinging bridges | Tethered Isles / High Meadow / The Long Drop | Windlass / Cloudbreak / Anchor Nine | Skyshard Crown / Falling Country / The Upper Kingdom |
-| **The Hollow.** Glowing caves, narrow tunnels, cave-ins | Glowcap Grotto / Echo Hall / The Narrow Dark | Twin Caverns / Blind River / Crystal Throat | The Underroad / Seven Chambers / Heart of the Hollow |
-| **Barrowlands.** Night falls every third round and the dead walk | Quiet Graves / Widow's Moor / Crow Hill | The Long Dusk / King's Barrow / Lantern Watch | Field of Kings / The Unsleeping / Midnight Parish |
-| **Leviathan's Grave.** Settle the bones of something huge | The Rib Coast / Jawbone Bay / Spine Ridge | Whalefall / Marrow Market / Two Skulls | The Whole Beast / Vertebrae / What Killed It |
+| **Emberfall.** Black sand, red skies and mountains that breathe. | Cinder Crescent / Ashen Horseshoe / The Kiln | Twin Calderas / Lavaline / Smoking Crown | Ring of Embers / The Burning Chain / Worldforge |
+| **The Drowned Kingdom.** Bell towers under the water. At low tide you can hear them. | Low Tide Causeway / Belltower Shoals / Sunken Court | Salt Cathedral / The Nine Steps / Tidewalkers | Kingdom Under / The Long Ebb / Last Dry Throne |
+| **Frostmaw.** White silence, blue ice, and something large on the ridge. | Thin Ice / Howling Pass / White Tooth | Glacier's Gate / Broken Floe / The Long Night | Frostmaw Reach / Icebound Fleet / Avalanche Country |
+| **Whisperwood.** A forest that decides what you get to see. | Lantern Path / Hollow Oak / Mothlight | The Unmapped Green / Antler Court / Thornmaze | Whisperwood Deep / Forest That Moves / No Way Back |
+| **Turtleback.** Islands with a heartbeat, going somewhere slowly. | Two Turtles / Drifters' Rest / Shellback Bay | The Slow Race / Barnacle Crown / Migration | Great Herd / Convoy / The Oldest Turtle |
+| **Monsoon Delta.** A thousand channels, silver mud and houses on stilts. | Three Mouths / Silt and Silver / Reed Maze | Floodmark / The Braided River / Stilt Town | Mother of Rivers / Hundred Channels / The Great Swell |
+| **Saltglass.** Dunes that sing, towers of glass, water worth more than gold. | Two Wells / Mirage / Dune Sea Edge | Caravan Cross / Glass Storm / The Dry Crown | The Wide Thirst / Oasis War / Sandswallowed City |
+| **The Rift.** The continents never agreed to stay together. | Hairline / Split Vale / Pulling Apart | Three Plates / The Grinding Coast / Faultwalk | Broken Continent / Collision Course / Shatterbelt |
+| **Skyshard.** Broken pieces of a mountain, still falling, very slowly. | Tethered Isles / High Meadow / The Long Drop | Windlass / Cloudbreak / Anchor Nine | Skyshard Crown / Falling Country / The Upper Kingdom |
+| **The Hollow.** A country under the ground, lit by mushrooms. | Glowcap Grotto / Echo Hall / The Narrow Dark | Twin Caverns / Blind River / Crystal Throat | The Underroad / Seven Chambers / Heart of the Hollow |
+| **Barrowlands.** Green hills full of kings who sleep badly. | Quiet Graves / Widow's Moor / Crow Hill | The Long Dusk / King's Barrow / Lantern Watch | Field of Kings / The Unsleeping / Midnight Parish |
+| **Leviathan's Grave.** Something enormous died here. The land grew over it. | The Rib Coast / Jawbone Bay / Spine Ridge | Whalefall / Marrow Market / Two Skulls | The Whole Beast / Vertebrae / What Killed It |
+| **The Olympian Isles.** Marble, olive trees, and gods with opinions. From Greek myth. | Ariadne's Thread / Nine Muses / Sinking of Atlantis | Isles of the Oracle / Colchis Run / Scylla Strait | Olympus Rising / The Long Way Home / War of the Titans |
+| **The Seven Hills.** Red roofs, straight roads and very old ghosts. From Roman legend. | Wolf and Twins / Via Prima / Under Vesuvius | The Seven Hills / Hannibal's Pass / Mare Nostrum | All Roads / Edge of Empire / The Eternal City |
+| **Meru and the Milky Sea.** A golden mountain at the centre of ringed oceans. From Indian myth. | Lotus Lake / Bridge to Lanka / Forest of Exile | The Churning / Seven Rivers / City of Snakes | Rings of Meru / Field of the Great War / Ocean of Milk |
+| **The Known World.** No magic at all. Just weather, wolves, pirates and neighbours. | Green Harbour / The Fjords / Overgrazed | Coral Atoll / Two Peninsulas / Dust Bowl | The Old Continent / Spice Islands / New Shores |
 
-- **Choosing:** the lobby shows only maps that fit your group, with a 3D preview, difficulty and realm rule. **Random** picks from those, and you can lock a realm or difficulty first.
-- **Reshuffle:** keep a map's shape but deal new tiles and numbers.
-- **Quality check:** every map must pass automatic tests (fair starting spots, every resource reachable, no clusters of top numbers) and a batch of bot games.
+The lobby only offers maps that fit the group. **Random** picks one of those, and you can lock a realm or a difficulty first. **Reshuffle** keeps the shape and deals new tiles and numbers.
+
+### Twists
+
+Each map has one to three of these.
+
+| Twist | What it does |
+|---|---|
+| Living Volcano | When a volcano's number is rolled it erupts: two tiles beside it are buried for a round, then pay one extra for two rounds. |
+| Turning Tides | Tidal tiles pay one extra at low tide and nothing at high tide. The tide turns every two rounds. |
+| Thin Ice | Trails can cross sea ice. When a double is rolled one ice tile melts for good, and trails on it go back to their owners. |
+| Stepping Stones | Rows of standing stones cross the water. Trails can use them. |
+| Hidden Land | Some tiles are hidden. Build beside one to reveal it and take 1 card of what you find. |
+| Swimming Islands | Every third round some islands swim one step, and nobody knows which way. Everything on them goes too. |
+| Restless Rivers | Each round a river may burst. Its tiles pay nothing that round and one extra the next. |
+| Caravan Stops | Some inland corners trade like harbours. |
+| Moving Continents | Up to three times a game the land cracks along a new line and moves: it may break away, collide, turn, rise or sink. The crack glows a round before, but nobody knows what will happen. |
+| Turning Winds | Boat lanes cost only Timber in a tailwind, and 1 more food in a headwind. It turns every round. |
+| Cave-ins | When 2 or 12 is rolled a tile caves in until someone beside it pays 1 Stone. |
+| Long Nights | Every third round is night: creatures move on their own and Old Ruins pay double. |
+| The Beating Heart | On a 7, everyone beside Old Ruins takes 1 Glimmer. |
+| The Oracle | Before each round the oracle names exactly what is coming. |
+| Buried Treasure | The first settlement beside the landmark takes 2 Glimmer and 2 random cards. |
+| The Relic | Whoever has the most settlement beside the landmark holds the relic, worth 2 renown. |
+| Heaven's Favour | Each round one kind of land is favoured and pays one extra. |
+| All Roads Lead Here | Each round, everyone whose route touches the landmark takes 1 random basic card. |
+| Market Day | Each round one resource is in demand: the bank takes it at 2 for 1. |
+| The Churning Sea | Every third round the sea gives up a gift or a poison: Glimmer for everyone on the coast, or no Fish that round. |
+| Four Seasons | Spring: Venison pays one extra. Summer: Grain. Autumn: Timber. Winter: Grain pays nothing. |
+| What Goes Around | Rolling a double gives 1 random basic card to you and to whoever holds the fewest. |
+| Tired Soil | A tile that has paid rests until the next round. |
+| Desert Bloom | Every third round one Barrens tile turns green and starts to pay. |
+| Sinking Land | Every third round one empty coastal tile slips under the sea. |
+| Newborn Land | Every third round new land rises from the sea. |
 
 ---
 
-## 10. Room options
-
-**Modes**
+## 9. Modes
 
 | Mode | What it is |
 |---|---|
-| Standard | The full game |
-| Blitz | Everyone acts at once, dice roll on a clock |
-| Long Reign | 14 renown, more strongholds |
-| Alliances | Teams of 2 or 3 with shared renown |
-| The Betrayer | One hidden player wins if the island falls |
-| Island's Wrath | Everyone against the island |
+| Standard | Take turns, trade, build. First to the renown target starts the final round. |
+| Blitz | No turns. The dice roll themselves and everyone builds at once. |
+| Long Reign | A bigger target and up to four strongholds each. |
+| Alliances | Teams of two or three share renown and can hand each other cards. |
+| The Betrayer | Work together to save the island. One of you secretly wants it to sink. |
+| Island's Wrath | Everyone against the island. Reach the shared goal before Ruin fills up. |
 
-**Switches**
+In **The Betrayer** and **Island's Wrath** every disaster and every 7 adds 1 Ruin, and every creature still awake when a round begins adds 1 more. The Well can take a little away again. The limits are set for each group size. Practice players lose between a quarter and a half of these games, so expect a fight.
 
-| Group | Options |
+---
+
+## 10. Mods
+
+The host can add up to four. Two that don't make sense together can't both be switched on: the second one is greyed out and says why. The server refuses them as well.
+
+| Mod | What it does |
 |---|---|
-| Nature | Acts of God (off, rare, normal, cruel), signs in the sky, continental drift, day and night |
-| Creatures | Off, few, many; helpers only |
-| Fairness | Fair dice, gentle start, Grit, reshuffle tiles |
-| Secrets | Secret ambitions, hidden hands, hidden tiles on any map |
-| Dealing | Pacts and betrayal, trade time limit, limited bank |
-| Pace | Turn timer (45, 60, 90, 120 seconds or off), event speed (relaxed, normal, quick), renown to win, hand limit, starting supplies |
+| Blind Landing | Nobody sees the land until every starting camp and trail is down. Then the whole map flips over at once. |
+| Hidden Land | A third of the map stays hidden. Build beside a hidden tile to reveal it and take 1 card of what you find. |
+| Head Start | Everyone's second camp starts as a town. |
+| Two Fates | Roll two pairs of dice and choose which pair counts. |
+| Roll Again | Roll a double and you roll once more. |
+| Long Shots | 2 and 12 pay together, and both pay double. |
+| Restless Numbers | Every round two numbers on the map trade places. |
+| Tired Soil | A tile that has paid rests until the next round. |
+| What Goes Around | Rolling a double gives 1 random basic card to you and to whoever holds the fewest. |
+| Callings | Before the game everyone picks 1 of 3 small powers to keep. |
+| Island Gifts | Every second round everyone picks 1 of 3 gifts. Whoever is last picks from 4. |
+| The Heavy Crown | The leader wears a crown: they need 1 more renown to win, and the bank charges them 1 more card. |
+| Race for Firsts | The first town, stronghold, boat lane, hunt and Well offering are worth 1 renown each. Nobody can take more than two. |
+| Great Beacons | Raise a lighthouse beside a town in three stages, worth 1 renown each. The first to light theirs takes 2 more. |
+| Hidden Honours | Three secret honours are revealed at the very end, worth 2 renown each. |
+| Strange Days | Every round brings a new rule for everyone. |
+| The Council | Every second round everyone votes on a new law. It holds until the next vote. |
+| Open Hands | Everyone can see everyone's cards. |
+| Closed Borders | No trading between players. The bank takes 3 for 1 instead. |
+| Sealed Bids | Every round something washes ashore. Everyone bids cards in secret, and the highest bid that nobody matched wins it. |
+| Market Day | Each round one resource is in demand: the bank takes it at 2 for 1. |
+| Poachers | When you send a creature somewhere, you also take 1 card of what that tile makes. |
+| Raiders | A raiding fleet lands every third round. Post guards for 1 food and 1 material each: if there are too few, whoever posted the fewest loses half their cards. If you hold, the best defender earns 1 renown. |
+| Last Days | From round 5 a disaster strikes every round and the coast slips into the sea. With 7 or more players it starts in round 3. |
+| Moving Continents | Up to three times a game the land cracks along a new line and moves: it may break away, collide, turn, rise or sink. The crack glows a round before, but nobody knows what will happen. |
+| Long Nights | Every third round is night: creatures move on their own and Old Ruins pay double. |
+| Four Seasons | Spring: Venison pays one extra. Summer: Grain. Autumn: Timber. Winter: Grain pays nothing. |
+| Heaven's Favour | Each round one kind of land is favoured and pays one extra. |
+| Turning Winds | Boat lanes cost only Timber in a tailwind, and 1 more food in a headwind. It turns every round. |
+| Sinking Land | Every third round one empty coastal tile slips under the sea. |
+| Newborn Land | Every third round new land rises from the sea. |
 
-Three presets, **First Voyage**, **Classic Betrayal** and **Total Chaos**, mean nobody has to read the whole list.
+**Pairs that can't be combined**
+
+- **Blind Landing** and **Hidden Land**: both hide the land.
+- **Two Fates** and **Roll Again**: both change how you roll.
+- **Callings** and **Island Gifts**: both hand out powers.
+- **Strange Days** and **The Council**: both set the rules.
+- **Open Hands** and **Sealed Bids**: a secret bid needs hidden hands.
+- **Sinking Land** and **Newborn Land**: one drowns land and the other raises it.
+- **Sinking Land** and **Last Days**: Last Days already drowns the coast.
+- **Newborn Land** and **Last Days**: the coast is sinking.
+- **Four Seasons** and **Heaven's Favour**: both decide which land pays extra.
+- **Long Shots** and **Tired Soil**: one rewards rare numbers and the other wears them out.
+
+A mod is also off limits when the map or the mode already does the same thing.
 
 ---
 
-## 11. Everyone always knows what just happened
+## 11. Everyone always knows what is happening
 
-This is the most important part of the interface.
-
-- **Events play one at a time.** The camera moves there, the tiles change, and a card says what happened, what it means, and **what it means for you**.
+- **One thing at a time.** The camera goes there, it happens, and a short banner says who did what and what it means for you. The next thing waits its turn, and so do the clocks.
+- **A status line** always says whose turn it is, what they are doing, and who everyone is waiting for.
 - **Nothing just vanishes.** Cards fly from the tile to the player, or from player to player.
-- **Time to read.** About 3 seconds for a roll, 6 for a disaster. A bar shows time left, and the turn timer waits.
-- **Story log.** Every event is listed. Tap one to see it again on the map.
-- **"While you were away".** Coming back after a drop gives a short recap.
-- **Clear options.** Legal spots glow, and buttons you can't use say what you're missing.
-- **Colour is never the only signal.** Each player also has a crest.
+- **The story so far** lists every event.
+- **While you were away** tells you what you missed after a dropped connection.
+- **Colour is never the only signal.** Every player has a crest and a name, and every number and card has a symbol.
 
 ---
 
-## 12. Lobby rules, taken from your two games
+## 12. Lobby rules
 
-| Rule | Bricks & Betrayal | From |
+| Rule | How it works | Taken from |
 |---|---|---|
 | Room code | 4 letters, no I, O or L, no rude words | Forwarded University |
-| Name | Up to 12 characters, unique in the room, capitals ignored, lookalike letters caught | Both |
-| Rejoin | Same code + same name gives back your seat, cards and buildings, on any device | Both |
-| Name already connected | Refused, unless it's the same device returning | Forwarded University |
+| Name | Up to 12 characters, only once per room, capitals ignored | Both |
+| Coming back | Same code + same name gives you your seat, cards and buildings, on any device | Both |
+| Name in use | Refused, unless it is the same device coming back | Forwarded University |
 | Joining mid-game | You watch, and get a seat next game | Forwarded University |
-| Host leaves | Longest-connected player becomes host. The old host doesn't get it back automatically | Loaded Dice |
+| Host leaves | Whoever has been connected longest becomes host | Loaded Dice |
 | Two tabs | The newest one plays | Loaded Dice |
-| Double taps | Counted once | Loaded Dice |
-| Player drops | Seat greys out, never deleted. After 20 seconds their turn rolls, collects and ends | New |
-| Host pause | Pauses the game for everyone | New |
-| Empty room | Lobby kept 30 minutes, a game in progress kept 24 hours | New |
+| Dropped player | Seat greys out. After 20 seconds their turn plays itself so nobody is stuck | New |
+| Host pause | Stops the game and all clocks | New |
+| Empty room | A lobby is kept 30 minutes, a game 24 hours | New |
 | Play again | Same room, same people, watchers get seats | Both |
+| Practice players | The host can fill empty seats | New |
 
-Hidden cards are never sent to other players' devices, so nobody can peek with browser tools. With no accounts, anyone who has the code and a disconnected friend's name could take that seat. That's the trade-off for no sign-in, and fine among friends.
+Up to 10 players and 24 people in a room. Hidden cards are never sent to other devices, so nobody can peek with browser tools. With no accounts, someone who has the code and the name of a friend who dropped out could take that seat. That is the price of no sign-in.
 
 ---
 
 ## 13. Look and devices
 
-- Real 3D, stylised low-poly, drawn entirely in code. No paid art, no licences.
-- Works on iPad (both directions), MacBook and laptops, in Safari and Chrome.
-- Quality adjusts itself to keep movement smooth.
-- **Full screen** button on laptops and iPad. Apple's forums report it failing inside some non-Safari iPad browsers, which may include Chrome. There the game can be added to the home screen, which also opens without browser bars.
-- Original sound effects with a mute button. No chat, no voice.
+- Real 3D, drawn entirely in code. No bought art, no licences.
+- iPad (both directions), MacBook and laptops, in Safari and Chrome. It also fits phones.
+- It lowers its own quality when a device can't keep up, and there is a setting for it.
+- **Full screen** button. On iPads where the browser doesn't allow it, Share → Add to Home Screen opens the game without bars.
+- Our own sound effects, with a mute button. No chat, no voice.
 
 ---
 
 ## 14. How it runs, and why it stays free
 
-One Cloudflare Worker serves the game, and each room is its own small server (a Durable Object). It's the same setup as Forwarded University, with no database needed.
+One Cloudflare Worker serves everything. Each room is its own tiny server (a Durable Object) that keeps the game saved.
 
-| Free daily limit | One 10-player, 2.5-hour game (my estimate) | Games per day |
+- **The rules** (`src/engine`) are plain code with no clock and no randomness of their own, so bots can play thousands of games and every game can be repeated exactly.
+- **The room** (`src/engine/room.ts`, `src/worker/room.ts`) owns the truth. Devices only ask for moves and get back what that player may see.
+- **The screen** (`src/client`) plays events one by one (`director.ts`, `stage.ts`) on the 3D board (`board/`).
+- **The page itself** travels inside the Worker (`scripts/pack.ts`), so one upload publishes everything.
+
+| Free daily limit | What a game uses | Roughly |
 |---|---|---|
-| 13,000 GB-s of running time | about 1,125, if the room never sleeps | **about 11** |
-| 100,000 rows written | about 6,000 | about 16 |
-| 100,000 requests (20 messages count as 1) | about 500 | about 200 |
+| 100,000 requests (20 messages count as 1) | a few hundred, plus about 16 to load the page the first time | hundreds of games |
+| 13,000 GB-s of running time | rooms sleep when nobody does anything | about 28 room-hours |
+| 100,000 rows written | about 2,000 for a full game | about 50 games |
 
-So the free plan covers about 11 very long games a day in the worst case, and more in practice because idle rooms sleep. Loading the game itself is free and unlimited. On the free plan, going over a limit pauses that feature until 00:00 UTC. It doesn't bill you.
-
-**Still to confirm:** how much processing time a room gets per message on the free plan. I'll measure it on the first deploy.
-
-**Built with:** TypeScript, Three.js, Vite, Cloudflare Workers. The rules live in a separate engine that bots can play at speed.
+Past a limit the free plan pauses until 00:00 UTC. It never sends a bill.
 
 ---
 
-## 15. Secrets
+## 15. Working on it
 
-Only one: a Cloudflare token for publishing. It's saved in this project's own environment, never in the code. The game needs no other keys and you have no environment variables to set.
+```
+npm install
+npm run dev        # the site on your own machine
+npm test           # all rule, room, land and mod tests
+npm run sim        # many whole bot games, with balance numbers
+npm run maps       # checks every map
+npm run build      # type check, then build
+npm run deploy     # build, then publish (needs a Cloudflare token)
+```
 
----
+- `npx tsx scripts/sockets.ts http://127.0.0.1:8787 60 "10,standard;10,wrath"` fills real rooms with players that also drop out, switch devices and send junk.
+- `npx wrangler deploy -c wrangler.check.jsonc` puts a temporary version online that plays full tables inside Cloudflare and logs what it finds. Publish the normal version straight after, or it keeps playing.
 
-## 16. Build order
-
-Each stage ends with something you can open and try.
-
-1. **Playable core.** Rules engine, bots, rooms, rejoin, the 3D board, event cards, and Emberfall's 9 maps. First live link.
-2. **The living island.** Acts of God, creatures, the Well, pacts, Grit.
-3. **All 108 maps.** The other 11 realms, map picker, Random, fairness tests.
-4. **Modes and switches.** All six modes, presets, sound, a short interactive tutorial.
-5. **Hardening.** 10-player test games with random drop-outs, iPad and laptop checks, balance tuning.
-
-**Checks at every stage:** automated rule tests, bot games looking for stuck or unfair situations, and screenshots at iPad and laptop sizes. I can't test on a real iPad from here, so I'll need you for that.
+**Secrets:** one, a Cloudflare token for publishing. It is saved in the project's cloud environment, never in the code. The game needs no environment variables.
 
 ---
 
 ## Sources
 
-- [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/), [limits](https://developers.cloudflare.com/durable-objects/platform/limits/) and [WebSockets](https://developers.cloudflare.com/durable-objects/best-practices/websockets/)
-- [Workers static assets: billing and limits](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
-- [Colonist: best expansions](https://blog.colonist.io/best-catan-expansions/), [house rules](https://blog.colonist.io/catan-house-rules), [Rush](https://blog.colonist.io/colonist-rush-faq/)
-- [Expansion polls](https://thatsagoodgame.com/we-have-answered-which-settlers-of-catan-expansion-should-i-get-and-one-you-shouldnt/), [Seafarers guide](https://catanrulesguide.com/seafarers), [house-rule list](https://officialgamerules.org/20-best-catan-house-rules-to-try-fun-variations-for-your-next-game/)
-- [On catch-up rules](https://lawofgamedesign.com/2014/08/25/theory-rubber-bands/), [designers' discussion](https://leagueofgamemakers.com/ask-the-league-should-games-have-a-catch-up-mechanic)
-- [Apple forum: full screen on iPad and iPhone](https://developer.apple.com/forums/thread/133248), [iPadOS embedded browsers](https://developer.apple.com/forums/thread/766736)
-- [Legendary creatures by type](https://en.wikipedia.org/wiki/List_of_legendary_creatures_by_type), [Leshy](https://en.wikipedia.org/wiki/Leshy)
+- Cloudflare: [pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/), [limits](https://developers.cloudflare.com/durable-objects/platform/limits/), [WebSockets](https://developers.cloudflare.com/durable-objects/best-practices/websockets/)
+- House rules and mods: [Colonist](https://blog.colonist.io/catan-house-rules), [20 house rules](https://officialgamerules.org/20-best-catan-house-rules-to-try-fun-variations-for-your-next-game/), [silly house rules](https://medium.com/purple-theory/incredibly-silly-house-rules-for-catan-37abe4457415), [McGuire's house rules](https://casual-effects.blogspot.com/2014/07/mcguire-house-rules-for-settlers-of.html), [Blimix](https://blimix.com/rules/Settlers.html), [5 rule changes](https://medium.com/@j.l.pattison/5-rule-modifications-for-catan-9881115a8e72), [hidden tiles](https://boardgamegeek.com/thread/2933361/hidden-tiles), [speed rules](https://boardgamegeek.com/thread/3563262/speed-catan-house-rule), [robber as a mercenary](https://boardgamegeek.com/thread/1401805/robber-becomes-a-mercenary), [helpers](https://www.catan.com/faq/catan-helpers), [blind start](https://www.tiktok.com/@dangerbean55/video/7549011677153348871)
+- Ideas from other games: [Bonus Stars](https://www.mariowiki.com/Bonus_Star), [Teamfight Tactics](https://teamfighttactics.leagueoflegends.com), [Civilization's Apocalypse mode](https://civilization.fandom.com/wiki/Apocalypse_(Civ6)), [Fluxx](https://en.wikipedia.org/wiki/Fluxx), [Cities & Knights](https://en.wikipedia.org/wiki/Catan:_Cities_%26_Knights)
+- Catch-up rules: [Law of Game Design](https://lawofgamedesign.com/2014/08/25/theory-rubber-bands/), [League of Gamemakers](https://leagueofgamemakers.com/ask-the-league-should-games-have-a-catch-up-mechanic)
+- iPad: [full screen](https://developer.apple.com/forums/thread/133248), [embedded browsers](https://developer.apple.com/forums/thread/766736)
+- Folklore: [legendary creatures by type](https://en.wikipedia.org/wiki/List_of_legendary_creatures_by_type)
 
-These sites were read through search summaries, because this session can't open them directly. The lobby rules came from the code and docs in Loaded-Dice-Public and Forwarded-University-Public.
+Most of these were read through search summaries. The lobby rules came from the code and docs of Loaded-Dice-Public and Forwarded-University-Public.

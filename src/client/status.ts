@@ -1,6 +1,6 @@
 // One line that always says whose turn it is, what stage they are at, and who everyone is waiting for.
 import * as G from '../engine/game';
-import { ACTS, BEASTS, RN, TNAME, sum } from '../engine/defs';
+import { ACTS, RN, TNAME, sum } from '../engine/defs';
 import { FIRSTS, LAWS } from '../engine/mods';
 import { E } from './act';
 import { names } from './say';
@@ -32,7 +32,6 @@ export function status(g: View): Status {
   if (G.partnerOf(e) === me) return st(`${N(p)}'s turn, and you may build too`, hint(p) && `${N(p)} is ${hint(p)}.`, p, te); const h = hint(p); return st(o ? `${N(p)} is offering a trade` : h ? `${N(p)} is ${h}` : `${N(p)} is planning a move`, '', p, te);
 }
 function next(g: View, me: number) { const s = g.setup!, l = s.order.slice(s.i + 1), i = l.indexOf(me); return i < 0 ? 'the game begins' : i === 0 ? 'it is your turn' : `${i} more before you`; }
-export const beastName = (k: string) => BEASTS[k]?.name ?? k;
 
 export interface Cond { k: string; ic: string; t: string; s?: string; h: string; x: string; tone?: 'bad' | 'good' | 'gold'; id?: string }
 /** Everything special that is true right now, as small chips at the side. */

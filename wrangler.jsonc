@@ -9,5 +9,6 @@
   "exports": { "Room": { "type": "durable-object", "storage": "sqlite" } },
   "workers_dev": true,
   "preview_urls": false,
+  "triggers": { "crons": [] },
   "observability": { "enabled": false }
 }

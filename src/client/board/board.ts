@@ -283,7 +283,7 @@ c*=mix(vec3(.55,.75,1.25),vec3(1.),lum)*lum;c=mix(c,far,smoothstep(45.,130.,L));
     this.sc.add(g); await this.tw(1900, (t) => { rs.forEach((m, i) => { const k = (t * 1.6 + i * 0.5) % 1; m.scale.setScalar(0.35 + k * 1.5); (m.material as any).opacity = (1 - k) * Math.min(1, (1 - t) * 5); }); for (const c of g.children) if ((c as any).isSprite) (c as any).material.opacity = Math.min(1, t * 8, (1 - t) * 6); }); toss(g);
   }
   /** All settlements and trails spring up, one after the other. */
-  popAll() { const ms = [...this.roads.values(), ...this.builds.values()].map((o) => ({ m: o.m, s: o.m.scale.x })); if (!ms.length) return Promise.resolve(); return this.tw(1500, (t) => ms.forEach((x, i) => { const k = Math.max(0, Math.min(1, (t - (i / ms.length) * 0.65) / 0.35)); x.m.scale.setScalar(k ? Math.max(0.01, x.s * back(k)) : 0.01); })); }
+  popAll() { const ms = [...[...this.roads.values()].map((o) => ({ m: o.m, s: 1 })), ...[...this.builds.values()].map((o) => ({ m: o.m, s: 1.4 }))]; if (!ms.length) return Promise.resolve(); return this.tw(1500, (t) => ms.forEach((x, i) => { const k = Math.max(0, Math.min(1, (t - (i / ms.length) * 0.65) / 0.35)); x.m.scale.setScalar(k ? Math.max(0.01, x.s * back(k)) : 0.01); })); }
 }
 /** The up-to-three tile positions that meet at a corner id. */
 export function tilesAround(X: number, Y: number): [number, number][] {

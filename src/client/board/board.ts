@@ -33,6 +33,13 @@ export type Mark = { k: 'v' | 'e' | 't'; id: string };
 export interface TO { t: Tile; g: T.Group; sig: string; y: number; plate: number; tag?: T.Sprite; num: number; lit: T.Object3D | null; shape: T.ShapeGeometry; body?: T.Mesh; wear?: Wear; cuts?: [number, number, number][]; bare?: number; side?: number }
 interface GameLike { tiles: Tile[]; builds: any[]; roads: any[]; harbours: any[]; creatures: any[]; witch: number; realm: string; map: string; players: any[]; layoutV: number; round: number; warn: any; isNight: boolean; tide: string; sky: string }
 
+/** The sea is one sheet of uneven triangles, small around the island and larger far out. Each corner keeps its own beat in `y`. */
+function facets(n = 120, near = 96, far = 210) {
+  seed(11); const at = (i: number) => { const u = (i / n) * 2 - 1; return near * u + (far - near) * u ** 5; }, p = new Float32Array((n + 1) ** 2 * 3), ix: number[] = [];
+  for (let j = 0, k = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const e = i % n && j % n ? 0.34 : 0, x = at(i), z = at(j); p[k++] = x + rr(-e, e) * (at(i + 1) - x); p[k++] = rnd() * 6.283; p[k++] = z + rr(-e, e) * (at(j + 1) - z); }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; if (rnd() < 0.5) ix.push(a, c, b, b, c, d); else ix.push(a, c, d, a, d, b); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setIndex(ix); g.boundingSphere = new T.Sphere(V3(), far * 1.5); return g;
+}
 export class Board {
   ren: T.WebGLRenderer; sc = new T.Scene(); cam = new T.PerspectiveCamera(34, 1, 0.5, 320); ctl: Hands; look!: Look; realm = ''; mapId = '';
   sun = new T.DirectionalLight('#fff', 3); hemi = new T.HemisphereLight('#fff', '#333', 1.5); world = new T.Group(); sea!: T.Mesh; seaU: any; dt!: T.DataTexture; span = 40;
@@ -88,12 +95,12 @@ export class Board {
   makeSea() {
     this.dt = new T.DataTexture(new Uint16Array(160 * 160), 160, 160, T.RedFormat, T.HalfFloatType); this.dt.minFilter = this.dt.magFilter = T.LinearFilter; const c = (x: string) => ({ value: new T.Color(x) });
     this.seaU = { t: { value: 0 }, d: { value: this.dt }, span: { value: 40 }, deep: c('#05333f'), mid: c('#086670'), shal: c('#47c2ad'), foam: c('#eefff5'), far: c('#0f5661'), boil: { value: new T.Vector3(0, 0, 0) }, tide: { value: 0 }, wav: { value: 1 }, lum: { value: 1 } };
-    this.sea = new T.Mesh(new T.PlaneGeometry(420, 420, 100, 100).rotateX(-Math.PI / 2), new T.ShaderMaterial({ uniforms: this.seaU, vertexShader: 'uniform float t,wav,tide;varying vec3 w;void main(){vec3 p=position;float k=smoothstep(60.,20.,length(p.xz));p.y+=(sin(p.x*.55+t)*.05+sin(p.z*.7-t*1.2)*.05)*k*wav-.03+tide;w=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+    this.sea = new T.Mesh(facets(), new T.ShaderMaterial({ uniforms: this.seaU, vertexShader: 'uniform float t,wav,tide;varying vec3 w;void main(){vec3 p=position;float r=p.y;p.y=(sin(dot(p.xz,vec2(.5,.28))-t*.9)*.5+sin(t*1.15+r)*.5)*.1*smoothstep(110.,40.,length(p.xz))*wav-.03+tide;w=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
       fragmentShader: `uniform float t,span,wav,lum;uniform sampler2D d;uniform vec3 deep,mid,shal,foam,far,boil;varying vec3 w;
 float n2(vec2 p){return sin(p.x*1.7+sin(p.y*1.3+t*.4))*sin(p.y*1.9+sin(p.x*1.1-t*.3));}
 void main(){vec2 u=w.xz/(2.*span)+.5;float L=length(w.xz);float x=(u.x<0.||u.x>1.||u.y<0.||u.y>1.)?20.:texture2D(d,u).r;
 vec3 c=mix(shal,mid,smoothstep(0.,2.3,x));c=mix(c,deep,smoothstep(2.,14.,x));
-float a=n2(w.xz*vec2(.34,.62)+t*.05)*.6+n2(w.xz*vec2(.9,1.5)-t*.08)*.4;float fade=smoothstep(1.,4.,x)*(1.-smoothstep(25.,80.,L));c+=(a*.045+smoothstep(.62,.95,a)*.07)*fade*(.35+shal);
+float fade=smoothstep(.9,3.4,x)*(1.-smoothstep(28.,85.,L)),a=0.;{vec3 n=cross(dFdy(w),dFdx(w));a=dot(n.xz/n.y,vec2(7.5,5.5));}c*=1.+(max(a,-1.6)<0.?max(a,-1.6)*.2:0.)*fade;c+=(clamp(a,0.,1.4)*.05+smoothstep(.7,1.2,a)*.06+n2(w.xz*.13)*.015)*fade*(.35+shal);
 float f=sin(x*7.-t*1.5*wav+n2(w.xz*1.4)*1.2);c=mix(c,foam,smoothstep(.72,.95,f)*smoothstep(1.25,.05,x)*.72);
 c=mix(c,foam,smoothstep(.3,.1,x+n2(w.xz*3.)*.08)*.7);
 float k=distance(w.xz,boil.xy);c=mix(c,deep*.3,boil.z*smoothstep(3.4,.4,k)*.85);

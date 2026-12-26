@@ -27,7 +27,7 @@ export class Hands {
   private left = 0; private about = V3(); private last = 1; private twist = 0; private homing = 0;
 
   constructor(private cam: T.PerspectiveCamera, private el: HTMLElement, private does: Does) {
-    el.addEventListener('pointerdown', this.down); el.addEventListener('pointermove', this.move); el.addEventListener('pointerup', this.up); el.addEventListener('pointercancel', this.up); el.addEventListener('lostpointercapture', this.up);
+    el.addEventListener('pointerdown', this.down); el.addEventListener('pointermove', this.move); el.addEventListener('pointerup', this.up); el.addEventListener('pointercancel', this.up); el.addEventListener('lostpointercapture', this.up); addEventListener('blur', this.drop);
     el.addEventListener('pointerleave', () => { if (!this.fingers.size) this.does.hover(-1, -1); }); el.addEventListener('contextmenu', (e) => e.preventDefault()); el.addEventListener('wheel', this.wheel, { passive: false });
     // Pinching a trackpad must zoom the map, never the page, wherever the pointer is.
     addEventListener('wheel', (e) => { if (e.ctrlKey && e.target !== el) this.wheel(e); }, { passive: false, capture: true });
@@ -41,14 +41,17 @@ export class Hands {
   dist() { return this.cam.position.distanceTo(this.target); }
 
   /* ---- fingers and mouse */
+  private kind = '';
+  /** Lets go of everything. For when a release never arrived, for example because another window came to the front. */
+  private drop = () => { if (!this.fingers.size) return; this.fingers.clear(); this.grab = null; this.two = ''; this.trail = []; this.does.end(); };
   private down = (e: PointerEvent) => {
-    if (e.pointerType === 'mouse' && this.fingers.size) return; this.v.set(0, 0, 0); this.left = 0; this.trail = []; try { this.el.setPointerCapture(e.pointerId); } catch { /* already lifted */ }
+    if (e.isPrimary) this.drop(); else if (this.fingers.size && e.pointerType !== this.kind) return; this.kind = e.pointerType; /* a first finger or a click always starts fresh */ this.v.set(0, 0, 0); this.left = 0; this.trail = []; try { this.el.setPointerCapture(e.pointerId); } catch { /* already lifted */ }
     this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, on: false }); const n = this.fingers.size;
     if (n === 1) { this.turning = this.does.spins() || (e.pointerType === 'mouse' && (e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey)); this.two = ''; }
     else { this.grab = null; this.two = n === 2 ? '?' : 'x'; this.turned = 0; this.spun = false; this.out = false; for (const f of this.fingers.values()) { f.on = true; f.x0 = f.x; f.y0 = f.y; } }
   };
   private move = (e: PointerEvent) => {
-    const f = this.fingers.get(e.pointerId); if (!f) { if (e.pointerType === 'mouse') this.does.hover(e.clientX, e.clientY); return; }
+    if (e.pointerType === 'mouse' && !e.buttons && this.kind === 'mouse' && this.fingers.size) this.drop(); const f = this.fingers.get(e.pointerId); if (!f) { if (e.pointerType === 'mouse') this.does.hover(e.clientX, e.clientY); return; }
     const l = [...this.fingers.values()], was = l.map((k) => ({ x: k.x, y: k.y })), dx = e.clientX - f.x, dy = e.clientY - f.y; f.x = e.clientX; f.y = e.clientY;
     if (l.length === 1) {
       if (!f.on) { if (Math.hypot(f.x - f.x0, f.y - f.y0) < (e.pointerType === 'mouse' ? 5 : 11)) return; f.on = true; this.begin(); this.grab = this.turning ? null : this.ground(f.x, f.y); return; }

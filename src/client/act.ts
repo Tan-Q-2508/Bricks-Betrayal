@@ -85,7 +85,7 @@ export function auto() {
 }
 function first0(k: 'trail' | 'lane') {
   const me = S.me, get = (b: boolean) => (S.live?.setup ? G.legalEdges(E(S.live), me, b, S.live.setup.last) : []); if (!get(k === 'lane').length) k = k === 'trail' ? 'lane' : 'trail'; const o = k === 'trail' ? 'lane' : 'trail';
-  choose({ k: `${k}0`, tell: 'trail', t: 'e', must: true, title: k === 'trail' ? 'Now a trail beside it' : 'Now a boat lane beside it', hint: 'It points to where you want to grow next.', go: k === 'trail' ? 'Build trail' : 'Build boat lane', piece: k, spots: () => get(k === 'lane'), done: (e) => act({ a: k, e }), alt: get(o === 'lane').length ? { label: o === 'lane' ? 'Use a boat lane instead' : 'Use a trail instead', run: () => first0(o) } : undefined });
+  choose({ k: `${k}0`, tell: 'trail', t: 'e', must: true, title: k === 'trail' ? 'Now a trail beside it' : 'Now a boat lane beside it', hint: 'It points to where you want to grow next.', go: k === 'trail' ? 'Build trail' : 'Build boat lane', piece: k, spots: () => get(k === 'lane'), done: (e) => act({ a: k, e }), alt: get(o === 'lane').length ? { label: o === 'lane' ? 'Boat lane instead' : 'Trail instead', run: () => first0(o) } : undefined });
 }
 onIdle(auto);
 export const total = sum; void bump;

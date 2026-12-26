@@ -407,6 +407,41 @@ npm run deploy     # build, then publish (needs a Cloudflare token)
 
 ---
 
+## 16. Choices made while building
+
+You left these open, so I decided them. All of them are easy to change.
+
+**Who can play what**
+- A room holds up to 10 players and 24 people. The map list only shows maps that fit the number of players.
+- The Betrayer needs at least 4 players. Alliances need 4, 6, 8 or 10 for pairs, or 6 or 9 for threes.
+- Changing the mode, map or settings removes mods that no longer fit, and says so.
+
+**Big tables**
+- With 6 or more players, the person sitting opposite may build during your turn. With 7 or more, the sky turns twice a round.
+
+**The land**
+- Every movement changes only a few tiles, and players see where it will crack but not what will happen.
+- Harbours move to the nearest shore. A boat lane that ends up on land becomes a trail.
+- Hidden land is shuffled again for every game.
+
+**Fairness**
+- Creatures sleep until round 2. Only your first two hunts are worth renown.
+- On a 7 you see the other player's hand before you choose the card you take.
+- In the co-op modes, the Well can calm the Ruin only a few times a round, depending on the size of the table.
+
+**On the screen**
+- Taps in the moment something new appears are ignored, and tight spots zoom in first.
+- The first address of the game still works and forwards to the new one.
+
+### What was tested, and what was not
+
+- Every map, mode, mod and creature, in whole games played by bots through the real screens in Chrome. In the engine behind Safari: one whole game per realm, plus trading, zooming and a full start-to-turn run.
+- Taps on every map at two screen sizes.
+- Full tables of 10 on Cloudflare itself, with players dropping out, switching devices and sending junk. That was before the last visual updates. Since then the same kind of test ran on a local copy of the server, with 4 and 6 players.
+- **Not tested:** a real iPad with real fingers, and a long evening with real people. Bots play sensibly, and people don't.
+
+---
+
 ## Sources
 
 - Cloudflare: [pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/), [limits](https://developers.cloudflare.com/durable-objects/platform/limits/), [WebSockets](https://developers.cloudflare.com/durable-objects/best-practices/websockets/)

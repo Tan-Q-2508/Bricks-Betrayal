@@ -101,7 +101,7 @@ What it does to the land depends on the movement: coasts become mountains, new s
 
 ## 4. Creatures
 
-From public folklore and myth, in our own designs. Which ones appear depends on the realm, the number of players and the host's choice. Drive one off by paying its offering.
+From public folklore and myth, in our own designs. Which ones appear depends on the realm, the number of players and the host's choice. Helpers are there from the start. The others wake when round 2 begins: the camera goes to each one as it climbs out of the ground, rises from the sea or swoops down. Drive one off by paying its offering, and it stays away for the rest of that round and the whole next one.
 
 | Trouble | From | What it does |
 |---|---|---|

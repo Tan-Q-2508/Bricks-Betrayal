@@ -394,6 +394,7 @@ function startRound(g: Game) {
   g.round++; g.lastSky = g.sky; const act = g.nextSky; g.sky = ''; g.skyTiles = []; g.sign = ''; ev(g, 'round', { n: g.round });
   const R = g.round, every3 = R > 1 && R % 3 === 0;
   if (tw(g, 'days')) { g.law = pick(g, lawsFor(g)); ev(g, 'law', { l: g.law, by: 'days' }); }
+  { const up = g.creatures.filter((c) => !c.helper && c.sleep === R - 1).map((c) => c.k); if (up.length) ev(g, 'wake', { cs: up }); }
   if (tw(g, 'doom') && R === doomRound(g)) ev(g, 'doom', {});
   if (g.raid && R >= g.raid.at) raiders(g);
   if (tw(g, 'restless') && R > 1) restless(g);

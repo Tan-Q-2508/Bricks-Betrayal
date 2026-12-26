@@ -63,7 +63,7 @@ export async function turnLand(b: Board, ids: number[], at: [number, number], n:
 /** Hidden land turns over and shows what it is. */
 export async function reveal(b: Board, tile: number, next: () => void) {
   const a = b.tiles.get(tile); if (!a) { next(); return; } b.tiles.delete(tile); next(); const o = b.tiles.get(tile); if (!o) { toss(a.g); return; } o.g.visible = false; if (o.tag) o.tag.visible = false;
-  await b.tw(900, (t) => { const k = ease(t), first = k < 0.5, y = Math.sin(k * Math.PI) * 1.7; a.g.visible = first; o.g.visible = !first; a.g.rotation.x = k * Math.PI; o.g.rotation.x = first ? 0 : (k - 1) * Math.PI; a.g.position.y = o.g.position.y = y; }); toss(a.g); o.g.rotation.x = 0; o.g.position.y = 0; b.puff(o.g.position.clone().setY(o.y), { n: 22, col: ['#ffffff', b.look.sand, '#ffe27a'], spread: 1.3, up: 2.2, out: 1.6, s: 0.1 }); if (o.tag) { o.tag.visible = true; const s = o.tag; await b.tw(260, (t) => s.scale.set(0.86 * back(t), back(t), 1)); }
+  await b.tw(900, (t) => { const k = ease(t), first = k < 0.5, y = Math.sin(k * Math.PI) * 1.7; a.g.visible = first; o.g.visible = !first; a.g.rotation.x = k * Math.PI; o.g.rotation.x = first ? 0 : (k - 1) * Math.PI; a.g.position.y = o.g.position.y = y; }); toss(a.g); o.g.rotation.x = 0; o.g.position.y = 0; b.puff(o.g.position.clone().setY(o.y), { n: 22, col: ['#ffffff', b.look.sand, '#ffe27a'], spread: 1.3, up: 2.2, out: 1.6, s: 0.1 }); if (o.tag) { o.tag.visible = true; const s = o.tag; await b.tw(260, (t) => b.sizeTag(s, back(t))); }
 }
 /** Two number stones lift off, cross in the air and land on each other's tile. */
 export async function swapNumbers(b: Board, x: number, y: number, next: () => void) {

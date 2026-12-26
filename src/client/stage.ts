@@ -14,7 +14,7 @@ const flat = (h: number[] | undefined) => (h ?? []).flatMap((n, r) => Array<numb
 const BANK: Side = { name: 'Bank', ic: 'hold', at: () => null }, CAIRN: Side = { name: 'The Cairn', ic: 'cards', at: () => mid('bank') }, NOBODY: Side = { name: 'Someone', ic: 'eye', at: () => null };
 const seat = (g: View, p: number): Side => ({ name: p === S.me ? 'You' : g.players[p].name, col: COLORS[g.players[p].color], at: (r) => seatAt(p, S.me, r) });
 /** Events that move the camera by themselves. */
-const FAR = new Set(['drift', 'collide', 'spin', 'uplift', 'inlet', 'driftwarn', 'sink', 'rise', 'bloom', 'cavein', 'erupt', 'stir', 'stirauto', 'drove', 'treasure', 'raid', 'beacon', 'act', 'spread', 'turtle']);
+const FAR = new Set(['drift', 'collide', 'spin', 'uplift', 'inlet', 'driftwarn', 'sink', 'rise', 'bloom', 'cavein', 'erupt', 'stir', 'stirauto', 'wake', 'drove', 'treasure', 'raid', 'beacon', 'act', 'spread', 'turtle']);
 export const movesCamera = (e?: GEvent) => !!e && FAR.has(e.k);
 
 export class Stage {
@@ -71,6 +71,7 @@ export class Stage {
       case 'churn': if (e.good) { play('magic'); await Promise.all((e.ps as number[]).map((p, i) => fly(this.top(), seatAt(p, me, 6), 6, i * 90))); } else { play('bad'); await N.flood(b, g.tiles.filter((t) => t.t === 'F').map((t) => t.id), 'poison'); } return;
       case 'capital': { play('gain'); const m = g.tiles.find((t) => t.mark); if (m) { void b.glowTiles([m.id], '#ffe27a', 900); await this.gifts(e.got, c(m.id)); } return; }
       case 'helper': if (e.got) { play('good'); const t = g.creatures[idx]?.tile; if (t !== undefined) { void M.roar(b, idx, e.c); await this.gifts(e.got, c(t)); } } else if (idx >= 0) await M.travel(b, idx, e.c, e.tile); return;
+      case 'wake': { const is = g.creatures.map((x, i) => ((e.cs as string[]).includes(x.k) ? i : -1)).filter((i) => i >= 0); await this.look(is.map((i) => g.creatures[i].tile), is.length > 1 ? 1.1 : 0.85); play('beast'); next(); await Promise.all(is.map((i, j) => M.arise(b, i, g.creatures[i].k, j * 480))); return; }
       case 'stirauto': case 'stir': {
         if (idx < 0) return; const at = g.creatures[idx].tile; await this.look([at], 0.8); if (!g.creatures[idx].helper) play('beast'); if (e.k === 'stir') await M.roar(b, idx, e.c); void this.look([e.tile], 0.8, 1300); await M.travel(b, idx, e.c, e.tile); if (e.swap?.length === 2) await L.swapNumbers(b, e.swap[0], e.swap[1], next); next();
         const f: Promise<unknown>[] = [this.lost(e.lost, c(e.tile))];  if (e.poach !== undefined) f.push(fly(this.at(e.tile), seatAt(e.p, me, e.poach), e.poach)); if (e.lost?.[me]) play('lose'); await Promise.all(f); if (e.stolen && !rest.some((x) => x.k === 'took')) { play('trade'); await deal(seat(g, e.victim), seat(g, e.p), backs(1), [], true); } return;

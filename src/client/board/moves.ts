@@ -22,8 +22,15 @@ const ringOn = (w: T.Group, on: boolean) => { const r = w.getObjectByName('aura'
 /** A ring of dust that runs outwards over the ground. */
 export async function shock(b: Board, at: T.Vector3, col: string, r = 3.2) { const m = new T.Mesh(new T.RingGeometry(0.82, 1, 44).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: col, transparent: true, depthWrite: false, fog: false, toneMapped: false })); m.position.copy(at).setY(at.y + 0.12); m.renderOrder = 4; b.sc.add(m); await b.tw(650, (t) => { m.scale.setScalar(0.3 + r * out(t)); (m.material as T.MeshBasicMaterial).opacity = 0.9 * (1 - t); }); m.removeFromParent(); m.geometry.dispose(); }
 
+/** A creature wakes: it climbs out of the ground, comes up from the deep or swoops down from the sky, and then its ring lights up. */
+export async function arise(b: Board, i: number, k: string, late = 0) {
+  const B = b.beasts.get(i + k), o = B && b.tiles.get(B.tile); if (!B || !o) return; const w = B.wrap, p = w.position.clone(), at = o.g.position.clone().add(p), art = BEASTS[k].art, sea = isWater(o.t.t), air = FLY.has(art) && !sea, col = sea ? ['#ffffff', b.look.sea[2]] : ['#8a7a68', '#d8c8a8', BEASTS[k].tint];
+  w.visible = false; b.tidy(); ringOn(w, false); if (late) await b.wait(late); w.visible = true; b.tidy(); b.shake = air ? 0 : 0.1; b.stream(760, 0.02, () => b.puff(at.clone().setY(at.y + 0.1), { n: 3, col, spread: 1, up: sea ? 3 : 2, out: 1.2, s: 0.12 }));
+  await b.tw(980, (t) => { const s = Math.min(1.06, back(t)); w.scale.setScalar(SIZE * (sea ? 1 : 0.35 + 0.65 * s)); w.position.set(p.x, p.y + (air ? 6 * (1 - out(t)) : -(sea ? 3.6 : 2.2) * (1 - s)), p.z); });
+  w.position.copy(p); w.scale.setScalar(SIZE); ringOn(w, true); void shock(b, at, '#ff8a5c'); await b.tw(200, (t) => { b.shake = 0.1 * (1 - t); }); b.shake = 0;
+}
 export async function roar(b: Board, i: number, k: string) {
-  const B = b.beasts.get(i + k); if (!B) return; const w = B.wrap, g = B.g, c = BEASTS[k].tint, p = w.getWorldPosition(V3()); w.visible = true; b.tidy(); b.shake = 0.08; b.stream(600, 0.03, () => b.puff(p.clone().setY(p.y + 0.2), { n: 2, col: [c, '#ffffff'], spread: 0.7, up: 2, out: 1.2, s: 0.09 }));
+  const B = b.beasts.get(i + k); if (!B) return; if (!B.wrap.visible) return arise(b, i, k); const w = B.wrap, g = B.g, c = BEASTS[k].tint, p = w.getWorldPosition(V3()); b.tidy(); b.shake = 0.08; b.stream(600, 0.03, () => b.puff(p.clone().setY(p.y + 0.2), { n: 2, col: [c, '#ffffff'], spread: 0.7, up: 2, out: 1.2, s: 0.09 }));
   await b.tw(760, (t) => { const s = Math.sin(t * Math.PI); w.scale.setScalar(SIZE * (1 + 0.42 * s)); g.rotation.x = -0.28 * Math.sin(t * Math.PI * 2) * (1 - t * 0.4); }); w.scale.setScalar(SIZE); g.rotation.x = 0; b.shake = 0;
 }
 export async function travel(b: Board, i: number, k: string, to: number) {

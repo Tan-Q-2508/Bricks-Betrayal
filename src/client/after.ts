@@ -45,7 +45,8 @@ export function after(st: View, e: GEvent, to: View, rest: GEvent[], me: number)
   g.pend = st.pend.filter((x) => (x.p !== e.p && e.k !== 'law' && e.k !== 'bids' && e.k !== 'verdict') || to.pend.some((y) => y.k === x.k && y.p === x.p)); // a choice that was made is no longer waited for
   if (e.snap) Object.assign(g, { tiles: e.snap.tiles, builds: e.snap.builds, roads: e.snap.roads, harbours: e.snap.harbours, layoutV: e.snap.layoutV });
   switch (e.k) {
-    case 'round': g.round = e.n; g.sky = ''; g.skyTiles = []; g.omen = ''; g.offers = []; break;
+    case 'round': g.round = e.n; g.sky = ''; g.skyTiles = []; g.omen = ''; g.offers = []; if (rest.some((x) => x.k === 'wake')) g.creatures = st.creatures.map((c) => (!c.helper && c.sleep === e.n - 1 ? { ...c, sleep: e.n } : c)); break; // they stay down until everyone is watching
+    case 'wake': g.creatures = st.creatures.map((c) => (e.cs.includes(c.k) ? { ...c, sleep: g.round - 1 } : c)); break;
     case 'half': g.sky = ''; g.skyTiles = []; break;
     case 'turn': g.turn = e.p; g.phase = 'roll'; g.pend = []; g.offers = []; g.usedCard = false; break;
     case 'roll': g.phase = 'main'; g.dice = e.d; break;

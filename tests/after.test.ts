@@ -25,3 +25,21 @@ test('every card that comes or goes is explained by an event, for every player a
   }
   console.log({ steps, events, kinds: [...seen].sort().join(' ') }, Object.fromEntries(bad)); expect(Object.fromEntries(bad)).toEqual({});
 }, 110_000);
+
+test('creatures wake with an event of their own, and stay out of sight until it is shown', () => {
+  let woke = 0, again = 0;
+  for (let s = 0; s < 30; s++) {
+    const m = MAPS[(s * 5) % MAPS.length], n = Math.max(2, m.min), g = newGame('w', s * 31 + 7, { ...DEFAULTS, map: m.id, creatures: 'many' } as any, Array.from({ length: n }, (_, k) => ({ name: 'P' + k, color: k, bot: true, team: 0 }))); let st = join(g, 0), last = g.nextId - 1;
+    for (let i = 0; i < 260 && g.phase !== 'over'; i++) {
+      let moved = false; for (let p = 0; p < n && !moved; p++) { const a = botMove(g, p); if (a) { act(g, p, a); moved = true; } } if (!moved) { const x = anyMove(g); if (x) act(g, ...x); else break; }
+      const to = join(g, 0), evs = JSON.parse(JSON.stringify(publicEvents(g, last))); last = g.nextId - 1; let x = st;
+      evs.forEach((e: any, k: number) => {
+        const nx = after(x, e, to, evs.slice(k + 1), 0), up = (v: any) => v.creatures.filter((c: any) => !c.helper && c.sleep < v.round).map((c: any) => c.k).sort().join(); // in sight
+        if (e.k === 'round') { const w = evs.slice(k + 1).find((y: any) => y.k === 'wake'); if (w) expect(up(nx)).toBe(up(x)); else if (evs.length > k + 1) expect(up(nx)).toBe(up(x)); }
+        if (e.k === 'wake') { woke++; if (x.round > 2) again++; for (const c of e.cs) { expect(up(x).split(',')).not.toContain(c); expect(up(nx).split(',')).toContain(c); } expect(say(e, x, 0)!.t).toMatch(/ (is|are) awake$/); }
+        x = nx;
+      }); st = to;
+    }
+  }
+  expect(woke).toBeGreaterThan(25); expect(again).toBeGreaterThan(0);
+}, 60_000);

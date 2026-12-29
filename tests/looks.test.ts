@@ -1,7 +1,7 @@
 // Every realm must be able to wear every look, and the start page must stay light.
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INKS, LOOKS, tinted } from '../src/client/board/looks';
 import { MAPS } from '../src/engine/maps';
 
@@ -30,5 +30,33 @@ describe('looks', () => {
       }
     };
     walk(join(root, 'client/main.tsx')); expect(seen.size).toBeGreaterThan(20);
+  });
+});
+
+describe('the first look', () => {
+  /** Opens the game on a device that has this in its memory. */
+  const open = async (kept: Record<string, string>) => {
+    const box = new Map(Object.entries(kept)); vi.stubGlobal('localStorage', { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => void box.set(k, v) }); vi.resetModules();
+    const { S, setOpt } = await import('../src/client/store'), look = await import('../src/client/look'); return { S, setOpt, look, box };
+  };
+  afterEach(() => { vi.unstubAllGlobals(); });
+  it('is Painted for everyone who never picked one', async () => {
+    for (const kept of [{}, { 'bb.opts': '{"sound":false,"look":"model"}' }, { 'bb.opts': '{"sound":false}' }, { 'bb.opts': 'broken' }, { 'bb.look': 'sepia' }] as Record<string, string>[]) {
+      const { S, look } = await open(kept); expect([S.opts.look, S.picked], JSON.stringify(kept)).toEqual(['paint', false]); expect(look.SHOWN[0].id).toBe('paint');
+    }
+  });
+  it('is the picked one for everyone who did', async () => {
+    for (const l of ['model', 'comic', 'paint']) { const { S } = await open({ 'bb.look': l, 'bb.opts': '{"sound":false}' }); expect([S.opts.look, S.picked, S.opts.sound]).toEqual([l, true, false]); }
+    for (const l of ['comic', 'paint']) { const { S, box } = await open({ 'bb.opts': `{"look":"${l}"}` }); expect([S.opts.look, S.picked, box.get('bb.look')]).toEqual([l, true, l]); }
+  });
+  it('is not picked by changing something else', async () => {
+    const a = await open({}); a.setOpt({ sound: false }); expect(a.box.has('bb.look')).toBe(false); const b = await open(Object.fromEntries(a.box)); expect([b.S.opts.look, b.S.picked, b.S.opts.sound]).toEqual(['paint', false, false]);
+  });
+  it('gives way to Model on a slow device, but never when it was picked', async () => {
+    const a = await open({}); a.look.tooHeavy(); expect([a.S.opts.look, a.S.toasts.length]).toEqual(['model', 1]); expect((await open(Object.fromEntries(a.box))).S.opts.look).toBe('model');
+    const b = await open({}); b.look.pickLook('paint'); b.look.tooHeavy(); expect([b.S.opts.look, b.S.toasts.length]).toEqual(['paint', 0]);
+  });
+  it('goes round all three with the V key', async () => {
+    const { S, look } = await open({}), seen = [0, 1, 2].map(() => { look.nextLook(); return S.opts.look; }); expect(seen).toEqual(['comic', 'model', 'paint']);
   });
 });

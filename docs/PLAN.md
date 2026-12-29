@@ -357,11 +357,13 @@ Up to 10 players and 24 people in a room. Hidden cards are never sent to other d
 
 | Look | What it is |
 |---|---|
-| **Model** | A small model island in daylight |
-| **Comic** | A printed comic: ink lines, dots, bold colours, and big drawn sounds when something hits |
 | **Painted** | A painting at dusk: broad brush strokes, neon edges and light on the water |
+| **Comic** | A printed comic: ink lines, dots, bold colours, and big drawn sounds when something hits |
+| **Model** | A small model island in daylight |
 
+- Painted is what everyone sees until they pick a look.
 - Everyone picks their own, so two people in the same room can see the same game in different looks. The device remembers it.
+- A device that can't draw Painted smoothly moves to Model by itself, with a short note. That never happens to someone who picked their look.
 - Switch at any time, even in the middle of a game: on the start screen, under Options in the lobby and in the game, or with the V key.
 - Every realm has its own colours in every look, and the map pictures follow.
 - A look is only paint. Rules, places, numbers and timing are exactly the same, and it costs the server nothing.

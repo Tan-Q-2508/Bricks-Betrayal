@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-look="paint">
 <head>
 <meta charset="utf-8">
 <title>Bricks &amp; Betrayal</title>
 <meta name="description" content="A free online island settlement game for 2 to 10 friends. Trade, build, betray, and survive an island that fights back.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b3f49">
+<meta name="theme-color" content="#150836">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,13 +17,20 @@
 <meta property="og:image" content="https://bnb.funplays.workers.dev/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A small island with castles, wheat fields and a Minotaur in a blue sea">
+<meta property="og:image:alt" content="A painted island at dusk with castles, wheat fields and a Minotaur beside a deep blue sea">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-180.png">
 </head>
 <body>
+<!-- for the first look; after the code and the styles, so they never wait for these -->
+<link rel="preload" as="font" type="font/woff2" href="/src/client/fonts/knewave-latin-400-normal.woff2" crossorigin>
+<link rel="preload" as="image" type="image/webp" href="/src/client/brush/b1.webp">
+<link rel="preload" as="image" type="image/webp" href="/src/client/brush/b2.webp">
+<link rel="preload" as="image" type="image/webp" href="/src/client/brush/b3.webp">
+<link rel="preload" as="image" type="image/webp" href="/src/client/brush/b4.webp">
+<link rel="preload" as="image" type="image/webp" href="/src/client/brush/b5.webp">
 <div id="stage"></div>
 <div id="app"></div>
 <div id="fly" aria-hidden="true"></div>

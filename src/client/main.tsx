@@ -44,7 +44,7 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('resize', () => { sizes(); scene?.refresh(); }); addEventListener('hashchange', () => { if (S.screen === 'home') set({}); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.screen !== 'home') keep('bb.at', String(Date.now())); if (!document.hidden) { document.title = 'Bricks & Betrayal'; if (S.screen === 'game') (navigator as any).wakeLock?.request('screen').then((l: any) => { lock = l; }, () => {}); } });
-/* The first picture already wears the picked look, unless fetching it takes too long. */
-void Promise.race([wearLook(), new Promise((r) => setTimeout(r, 1500))]).then(() => { render(<App />, document.getElementById('app')!); if (scene) set({}); }); void isHost;
+/* The first picture already wears the look, unless fetching it takes too long. The island starts after it: that keeps a slow device busy for a while. */
+const up = Promise.race([wearLook(), new Promise((r) => setTimeout(r, 900))]).then(() => { render(<App />, document.getElementById('app')!); return new Promise((r) => { requestAnimationFrame(r); setTimeout(r, 100); }); }); void isHost;
 if (import.meta.env.MODE === 'test') void import('./testing').then((m) => m.expose());
-void import('./scene').then(async (m) => { scene = m; await m.mount(); set({}); });
+void import('./scene').then(async (m) => { await up; scene = m; await m.mount(); set({}); });

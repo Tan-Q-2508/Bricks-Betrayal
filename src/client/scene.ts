@@ -5,6 +5,7 @@ import { act, newGame } from '../engine/game';
 import { publicGame } from '../engine/view';
 import { mapById } from '../engine/maps';
 import { attach, showing } from './director';
+import { tooHeavy } from './look';
 import { showcase } from './show';
 import { S, keep, set, toast } from './store';
 import { Stage, movesCamera } from './stage';
@@ -15,7 +16,7 @@ function village(id: string, lived: boolean) { const m = mapById(id)!, n = lived
 export async function mount() {
   await Promise.all([document.fonts.load('800 80px Grenze'), document.fonts.load('700 20px "Alegreya Sans"')]).catch(() => 0);
   try { stage = new Stage(document.getElementById('stage')!); } catch (e) { console.error(e); set({ gone: 'This browser can\'t show 3D graphics. Update it, or try Safari or Chrome.' }); return; }
-  stage.b.onTile = (id) => { if (S.screen === 'game' && !S.mode && (id >= 0 || S.tile >= 0)) set({ tile: S.tile === id ? -1 : id }); }; stage.b.onMove = () => { if (S.tile >= 0) set({ tile: -1 }); }; stage.b.onMiss = () => toast('Tap one of the marked places.'); stage.b.onNear = () => toast('Closer now. Tap the exact place.'); stage.b.onLow = (low) => { if (S.low !== low) set({ low }); }; attach(stage, movesCamera); refresh(); document.documentElement.classList.add('ready');
+  stage.b.onTile = (id) => { if (S.screen === 'game' && !S.mode && (id >= 0 || S.tile >= 0)) set({ tile: S.tile === id ? -1 : id }); }; stage.b.onMove = () => { if (S.tile >= 0) set({ tile: -1 }); }; stage.b.onMiss = () => toast('Tap one of the marked places.'); stage.b.onNear = () => toast('Closer now. Tap the exact place.'); stage.b.onLow = (low) => { if (S.low !== low) set({ low }); }; stage.b.onHeavy = tooHeavy; attach(stage, movesCamera); refresh(); document.documentElement.classList.add('ready');
 }
 /** An iPad sometimes throws the 3D memory away while the page sleeps. It normally comes back by itself. If it doesn't, the page starts afresh, and the player is back in the seat at once. */
 let lost = 0;

@@ -8,7 +8,7 @@
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--sea);touch-action:pan-x pan-y}
 body{color:var(--ink);font:500 16px/1.4 "Alegreya Sans",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 #stage,#app{position:fixed;inset:0}#stage{opacity:0;transition:opacity .9s}.ready #stage{opacity:1}#stage canvas{display:block;width:100%;height:100%;touch-action:none}
-#app{pointer-events:none}#app .box,#app button,#app .sheet,#app .picker,#app .cond,#app .tip,#app input,#app .banner,#app .offer,#app .tcard,#app .dock>*,#app .status,#app .ruin,#app .round{pointer-events:auto}
+#app{pointer-events:none}.slow{position:fixed;left:24px;right:24px;top:44%;text-align:center;animation:slow .5s 7s both}@keyframes slow{from{opacity:0}to{opacity:1}}#app .box,#app button,#app .sheet,#app .picker,#app .cond,#app .tip,#app input,#app .banner,#app .offer,#app .tcard,#app .dock>*,#app .status,#app .ruin,#app .round{pointer-events:auto}
 h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}h1,h2{font-family:var(--type);line-height:1.05}h2{font-size:calc(27px*var(--tk));font-weight:700}h3{font-size:17px;font-weight:800;line-height:1.2;margin:18px 0 8px;display:flex;align-items:center;gap:4px}
 small{font-size:14px;color:var(--dim);line-height:1.3}strong,b{font-weight:800}
 button{font:700 16px/1.15 "Alegreya Sans",system-ui,sans-serif;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:pan-x pan-y}button:disabled{cursor:default}

@@ -45,6 +45,11 @@ addEventListener('keydown', (e) => {
 addEventListener('resize', () => { sizes(); scene?.refresh(); }); addEventListener('hashchange', () => { if (S.screen === 'home') set({}); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.screen !== 'home') keep('bb.at', String(Date.now())); if (!document.hidden) { document.title = 'Bricks & Betrayal'; if (S.screen === 'game') (navigator as any).wakeLock?.request('screen').then((l: any) => { lock = l; }, () => {}); } });
 /* The first picture already wears the look, unless fetching it takes too long. The island starts after it: that keeps a slow device busy for a while. */
-const up = Promise.race([wearLook(), new Promise((r) => setTimeout(r, 900))]).then(() => { render(<App />, document.getElementById('app')!); return new Promise((r) => { requestAnimationFrame(r); setTimeout(r, 100); }); }); void isHost;
+const up = Promise.race([wearLook(), new Promise((r) => setTimeout(r, 900))]).then(() => { const app = document.getElementById('app')!; app.textContent = ''; render(<App />, app); return new Promise((r) => { requestAnimationFrame(r); setTimeout(r, 100); }); }); void isHost;
 if (import.meta.env.MODE === 'test') void import('./testing').then((m) => m.expose());
-void import('./scene').then(async (m) => { await up; scene = m; await m.mount(); set({}); });
+/** The island comes as a file of its own. When that doesn't arrive (a weak line, or a new version going online this very moment), the page asks again, then starts afresh, and only then gives up. The seat is kept. */
+const island = () => import('./scene'), wait = (ms: number) => new Promise((r) => setTimeout(r, ms)), tries = (n?: number) => { try { if (n !== undefined) sessionStorage.setItem('bb.again', String(n)); return Number(sessionStorage.getItem('bb.again') ?? 0); } catch { return 9; } };
+void island().catch(() => wait(1500).then(island)).then(async (m) => { await up; scene = m; await m.mount(); tries(0); set({}); }, async () => {
+  const n = tries(); if (n < 3) { tries(n + 1); await wait(2000 * n); if (S.screen !== 'home') keep('bb.at', String(Date.now())); location.reload(); return; }
+  tries(0); await up; set({ gone: 'The island didn\'t arrive. Check your connection, then open the page again.' });
+});

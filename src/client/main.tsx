@@ -8,7 +8,7 @@ import { board, onState, skip } from './director';
 import { nextLook, tone, wearLook } from './look';
 import { doing, onRoom } from './net';
 import { play } from './sound';
-import { S, isHost, keep, open, set, shutSheet, useStore } from './store';
+import { READ, S, isHost, keep, open, set, shutSheet, useStore } from './store';
 import { Sprite } from './icons';
 import { TipHost } from './ui/bits';
 import { Game, press } from './ui/game';
@@ -36,10 +36,11 @@ const Gone = () => <section class="away box" role="alertdialog"><h2>{S.gone}</h2
 
 addEventListener('keydown', (e) => {
   const el = e.target as HTMLElement; if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(el.tagName)) return; const k = e.key.toLowerCase();
-  if (k === 'escape') { if (S.mode) cancelSpot(); else if (S.sheet) shutSheet(); else if (S.tile >= 0) set({ tile: -1 }); return; } if (k === 'v' && !e.repeat) { play('tap'); nextLook(); return; } if (S.screen !== 'game') return;
-  const b = board(), way = ({ arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] } as Record<string, [number, number]>)[k]; if (b && (way || '+=-_0'.includes(k))) { if (el.closest('.scroll,[role=radiogroup]') && way) return; e.preventDefault(); if (way) b.ctl.push(...way); else if (k === '0') void b.home(); else b.nearer('+='.includes(k) ? 0.75 : 1.34); return; } if (S.me < 0) return;
+  if (k === 'escape') { if (S.sheet) shutSheet(); else if (S.mode) cancelSpot(); else if (S.tile >= 0) set({ tile: -1 }); return; } if (k === 'v' && !e.repeat) { play('tap'); nextLook(); return; } if (S.screen !== 'game') return;
+  const b = board(), way = ({ arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] } as Record<string, [number, number]>)[k]; if (b && (way || '+=-_0'.includes(k))) { if (el.closest('.scroll,[role=radiogroup]') && way) return; e.preventDefault(); if (way) b.ctl.push(...way); else if (k === '0') void b.home(); else b.nearer('+='.includes(k) ? 0.75 : 1.34); return; }
+  const s = ({ b: 'build', t: 'trade', w: 'well', p: 'pacts', l: 'log', m: 'about', h: 'rules', o: 'options' } as Record<string, string>)[k]; if (s && (READ.has(s) || (S.me >= 0 && !S.mode && !spotNow()))) { play('tap'); if (S.sheet === s) shutSheet(); else open(s); return; } if (S.me < 0) return;
   if (k === ' ' || k === 'enter') { if (el.closest('button') && !el.closest('.hand')) return; e.preventDefault(); if (e.repeat) return; if (S.playing) { skip(); return; } press(e); return; }
-  if (S.mode || spotNow()) return; const n = '12345'.indexOf(k); if (n >= 0) { const w = (['trail', 'lane', 'camp', 'town', 'hold'] as const)[n]; build(w); return; } const s = ({ b: 'build', t: 'trade', w: 'well', p: 'pacts', l: 'log', m: 'about', h: 'rules', o: 'options' } as any)[k]; if (s) { play('tap'); if (S.sheet === s) shutSheet(); else open(s); }
+  if (S.mode || spotNow()) return; const n = '12345'.indexOf(k); if (n >= 0) { const w = (['trail', 'lane', 'camp', 'town', 'hold'] as const)[n]; build(w); }
 });
 addEventListener('resize', () => { sizes(); scene?.refresh(); }); addEventListener('hashchange', () => { if (S.screen === 'home') set({}); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.screen !== 'home') keep('bb.at', String(Date.now())); if (!document.hidden) { document.title = 'Bricks & Betrayal'; if (S.screen === 'game') (navigator as any).wakeLock?.request('screen').then((l: any) => { lock = l; }, () => {}); } });

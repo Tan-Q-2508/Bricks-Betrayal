@@ -30,7 +30,9 @@ export function setOpt(p: Partial<typeof S.opts>) { Object.assign(S.opts, p); ke
 export function useStore() { const [, f] = useState(0); useEffect(() => { const g = () => f((n) => n + 1); subs.add(g); return () => { subs.delete(g); }; }, []); return S; }
 let tid = 1;
 export function toast(text: string, bad = false, ms = 3600) { const id = tid++; if (S.toasts.some((t) => t.text === text)) return; S.toasts = [...S.toasts.slice(-2), { id, text, bad }]; bump(); setTimeout(() => { S.toasts = S.toasts.filter((t) => t.id !== id); bump(); }, ms); }
-export const open = (sheet: string, arg: any = null) => set({ sheet, arg });
+/** Panels that only show something. They open at any time, also in the middle of picking a place; the others wait until the place is picked. */
+export const READ = new Set(['log', 'about', 'rules', 'options', 'player']);
+export const open = (sheet: string, arg: any = null) => { if (!S.mode || READ.has(sheet)) set({ sheet, arg }); };
 export const shutSheet = () => set({ sheet: '', arg: null });
 
 /** Joins what everyone sees with what only this player sees, in the shape the rules expect. */

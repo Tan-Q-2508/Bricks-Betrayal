@@ -11,14 +11,14 @@ import { RCOL } from '../colors';
 import { MODE_SAYS, mapSaysPlain, modSays, realmSays, SETTINGS } from '../explain';
 import { Icon } from '../icons';
 import { play } from '../sound';
-import { S, isHost, open, set, setOpt, shutSheet, toast, type View } from '../store';
+import { READ, S, isHost, open, set, setOpt, shutSheet, toast, type View } from '../store';
 import { Btn, Cards, Crest, Info, LookInfo, LookPick, Panel, Pick, Price, Seg, Switch, TIMES, canFull, goFull, isFull, plural, useCalm } from './bits';
 import { PactLine } from './game';
 import { goHome, share } from './lobby';
 import { Rules } from './rules';
 
 export function Sheets({ g }: { g: View }) {
-  const a = S.arg ?? {}, k = S.sheet; if (S.mode) return null; const me = S.me >= 0;
+  const a = S.arg ?? {}, k = S.sheet; if (S.mode && !READ.has(k)) return null; const me = S.me >= 0;
   switch (k) { case 'build': return me ? <Build g={S.live!} /> : null; case 'trade': return me ? <Trade key={`${a.counter ?? ''}${a.tab ?? ''}${a.give1 ?? ''}${a.to ?? ''}`} g={S.live!} a={a} /> : null; case 'well': return me ? <Well g={S.live!} /> : null; case 'pacts': return me ? <Pacts key={String(a.to ?? '')} g={S.live!} to={a.to} /> : null; case 'grit': return me ? <Grit g={S.live!} /> : null; case 'player': return <PlayerSheet g={g} p={S.arg as number} />; case 'log': return <Log />; case 'about': return <About g={g} />; case 'rules': return <Rules close={shutSheet} />; case 'options': return <Options />; default: return null; }
 }
 const Later = ({ g }: { g: View }) => (myMove(g) ? null : <p class="note">{S.playing ? 'Wait until this has played out.' : g.phase === 'roll' && g.turn === S.me ? 'Roll the dice first.' : g.pend.length ? 'Someone still has a choice to make.' : 'You can look around now and do this on your turn.'}</p>);
@@ -109,7 +109,7 @@ function PlayerSheet({ g, p }: { g: View; p: number }) {
   return <Panel title={<><Crest c={P.color} n="" s={26} />{own ? `${P.name} (you)` : P.name}</>} close={shutSheet}><p>{plural(P.n, 'card')}, {plural(P.nc, 'Well card')}{g.set.grit ? `, ${P.grit} Grit` : ''}. Longest route: {G.longestRoute(e, p)}.{P.bot ? ' A practice player.' : ''}{!P.conn && !P.bot ? ' Away right now. The game plays for them until they are back.' : ''}</p>{!own && sum(P.hand) > 0 && <p><Cards h={P.hand} /></p>}
     <h3>Renown</h3><ul class="renown">{rows.map(([t, x]) => <li><span>{t}</span><b>{x}</b></li>)}<li class="sum"><span>{own || g.phase === 'over' ? 'Total' : 'Total you can see'}</span><b>{rows.reduce((a, r) => a + r[1], 0)}</b></li></ul>{!G.isIsland(e) && <p class="note">{G.needed(e, p)} renown wins{G.isTeams(e) ? ' for the team' : ''}.{g.crown === p ? ' That is 1 more because of the crown.' : ''}</p>}
     {own && P.ambition && <><h3>Your secret goal<Info t="Secret goal" x="Worth 2 renown once you have done it. The others only see it at the end." /></h3><p><b>{AMBITIONS[P.ambition.k].name}.</b> {AMBITIONS[P.ambition.k].text}{P.ambition.done ? ' Done!' : ''}</p></>}{P.perks.length > 0 && <><h3>Powers</h3>{P.perks.map((k) => <p><b>{PERKS[k].name}.</b> {PERKS[k].text}</p>)}</>}
-    {!own && me >= 0 && g.phase === 'main' && <div class="rowb">{!G.closed(e) && <Btn ic="trade" n="Offer a trade" off={!myMove(L) || (L.turn !== me && !G.isBlitz(e))} on={() => open('trade', { to: p })} />}{g.set.pacts && !G.isTeams(e) && <Btn ic="pact" n="Offer a pact" on={() => open('pacts', { to: p })} />}{g.set.mode === 'betrayer' && !g.exposed && !g.accused.includes(me) && (acc ? <><p class="miss">You can accuse only once in the whole game. Everyone else votes.</p><Btn k="main" n={`Accuse ${P.name}`} off={!myMove(L)} on={async () => { if (await act({ a: 'accuse', p })) shutSheet(); }} /></> : <Btn ic="eye" n="Accuse them" on={() => setAcc(true)} />)}</div>}{!own && me >= 0 && G.isTeams(e) && g.players[me].team === P.team && <Give g={L} to={p} />}</Panel>;
+    {!own && me >= 0 && g.phase === 'main' && !S.mode && <div class="rowb">{!G.closed(e) && <Btn ic="trade" n="Offer a trade" off={!myMove(L) || (L.turn !== me && !G.isBlitz(e))} on={() => open('trade', { to: p })} />}{g.set.pacts && !G.isTeams(e) && <Btn ic="pact" n="Offer a pact" on={() => open('pacts', { to: p })} />}{g.set.mode === 'betrayer' && !g.exposed && !g.accused.includes(me) && (acc ? <><p class="miss">You can accuse only once in the whole game. Everyone else votes.</p><Btn k="main" n={`Accuse ${P.name}`} off={!myMove(L)} on={async () => { if (await act({ a: 'accuse', p })) shutSheet(); }} /></> : <Btn ic="eye" n="Accuse them" on={() => setAcc(true)} />)}</div>}{!own && me >= 0 && G.isTeams(e) && g.players[me].team === P.team && <Give g={L} to={p} />}</Panel>;
 }
 function Give({ g, to }: { g: View; to: number }) { const [v, setV] = useState<Hand>(none()); return <><h3>Hand over cards</h3><Later g={g} /><Pick label="Cards to hand over" v={v} max={g.players[S.me].hand} set={setV} /><div class="rowb end"><Btn k="main" n={`Give ${sum(v) ? plural(sum(v), 'card') : 'cards'}`} off={!sum(v) || !myMove(g)} on={async () => { if (await act({ a: 'gift', to, give: v })) setV(none()); }} /></div></>; }
 

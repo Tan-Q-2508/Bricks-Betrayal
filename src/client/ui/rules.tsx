@@ -5,7 +5,7 @@ import { Icon } from '../icons';
 import { Panel, Price } from './bits';
 
 const LAND: [string, number][] = [['W', 0], ['C', 1], ['S', 2], ['G', 3], ['F', 4], ['M', 5], ['U', 6]];
-const MOVES = matchMedia('(pointer: coarse)').matches ? [['Move', 'Drag with one finger'], ['Closer or further', 'Pinch with two fingers'], ['Turn', 'Twist two fingers'], ['Tilt', 'Slide two fingers up or down']] : [['Move', 'Drag, or use the arrow keys'], ['Closer or further', 'Scroll, pinch the trackpad, or press + and \u2212'], ['Turn and tilt', 'Hold the right button and drag, or Shift and drag'], ['Whole island', 'Press 0']];
+const MOVES = matchMedia('(pointer: coarse)').matches ? [['Move', 'Drag with one finger'], ['Closer or further', 'Pinch with two fingers'], ['Turn', 'Twist two fingers'], ['Tilt', 'Slide two fingers up or down']] : [['Move', 'Drag, or use the arrow keys'], ['Closer or further', 'Scroll, pinch the trackpad, or press + and \u2212'], ['Turn and tilt', 'Hold the right button and drag, or Shift and drag'], ['Whole island', 'Press 0'], ['Another look', 'Press V']];
 export function Rules({ close }: { close: () => void }) {
   return <Panel title="How to play" k="rules" close={close}>
     <p class="lead2">Settle the island, trade with your friends, and be the first to 10 renown. The island will try to stop you, and so will they.</p>

@@ -21,3 +21,40 @@ export const LOOKS: Record<string, Look> = {
   meru: mk({ sky: '#e8a878', fog: [80, 200], sea: ['#8fb0c4', '#c3dbe2', '#fffaf0'], foam: '#ffffff', sun: '#ffe4a8', sunI: 3.1, hemi: ['#fff6ea', '#8a6a5a', 1.7], tree: 'banyan', leaf: ['#3f8a5a', '#9ac05a'], sand: '#f6dfb2', rock: '#d8b878', peak: '#d9b25a', snow: '#fff0b8', exp: 1.0 }, { W: '#4f9a5a', S: '#cfae6a', C: '#c96a4a', G: '#e8c44e', M: '#a0b45a', U: '#c79ab4', D: '#ecd3a0' }),
   known: mk({ sky: '#5f93b0', sea: ['#0c3b52', '#1a6a82', '#7cc4bb'], tree: 'mixed', leaf: ['#35733f', '#7ba048'] }),
 };
+
+/* ---- the same land in the colours of the comic (1) and the painted look (2) */
+const BASE: Record<number, { top: Partial<typeof TOP>; sand: string; leaf: [string, string]; rock: string; peak: string; snow: string; own: number; sat: number; hue: (h: number) => number; li: number }> = {
+  1: { top: { W: '#2fb552', C: '#ff6426', S: '#a9b0ea', G: '#ffc814', M: '#a4dc34', V: '#4a2450', U: '#5fd0b4', L: '#2fd67a', D: '#ffe3a0' }, sand: '#fff0bf', leaf: ['#12804a', '#5cd03a'], rock: '#ccd0f6', peak: '#b6bcf4', snow: '#ffffff', own: 0.42, sat: 1.5, hue: (h) => h, li: 1.02 },
+  2: { top: { W: '#14806c', C: '#e8452f', S: '#7f7cc8', G: '#f7a52c', M: '#5fa866', V: '#341c4e', U: '#4f86b4', L: '#1fae84', D: '#e2a284' }, sand: '#e6ab86', leaf: ['#0b5f66', '#2bb490'], rock: '#9c94d8', peak: '#8a84d2', snow: '#ffe2ee', own: 0.3, sat: 1.35, hue: (h) => (h > 0.16 && h < 0.45 ? h + 0.07 : h), li: 0.92 },
+};
+/* Colour sums in linear light. Written out here because the start page needs them for its little map pictures, long before the 3D library is there. */
+type V3 = [number, number, number];
+const light = (h: string) => [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v < 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }) as V3;
+const paper = (v: V3) => '#' + v.map((x) => Math.round(Math.min(1, Math.max(0, x < 0.0031308 ? x * 12.92 : 1.055 * x ** 0.41666 - 0.055)) * 255).toString(16).padStart(2, '0')).join('');
+function hsl([r, g, b]: V3): V3 { const hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2; if (!d) return [0, 0, l]; return [(hi === r ? (g - b) / d + (g < b ? 6 : 0) : hi === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6, l <= 0.5 ? d / (hi + lo) : d / (2 - hi - lo), l]; }
+function rgb(h: number, s: number, l: number): V3 { const p = l <= 0.5 ? l * (1 + s) : l + s - l * s, q = 2 * l - p; return [1 / 3, 0, -1 / 3].map((k) => { const t = (((h + k) % 1) + 1) % 1; return t < 1 / 6 ? q + (p - q) * 6 * t : t < 1 / 2 ? p : t < 2 / 3 ? q + (p - q) * 6 * (2 / 3 - t) : q; }) as V3; }
+export function tinted(L: Look, skin: number): Look {
+  const b = BASE[skin]; if (!b) return L; const f = (own: string, to: string) => { const [h, s, l] = hsl(light(own)), a = rgb(b.hue(h), Math.min(1, s * b.sat + 0.05), Math.min(0.94, l * b.li)); return paper(light(to).map((v, i) => v + (a[i] - v) * b.own) as V3); };
+  return { ...L, top: Object.fromEntries(Object.entries(L.top).map(([k, c]) => [k, f(c, (b.top as any)[k] ?? c)])), sand: f(L.sand, b.sand), leaf: [f(L.leaf[0], b.leaf[0]), f(L.leaf[1], b.leaf[1])], rock: f(L.rock, b.rock), peak: f(L.peak, b.peak), snow: f(L.snow, b.snow) };
+}
+/** Water, shade and edge light of a realm. The sea runs from the deep to the shore; the last two are its sparks. */
+export interface Ink { sea: [string, string, string, string, string]; dark: string; dotc?: string; lite?: string; key?: string; rimA?: string; rimB?: string }
+const c = (sea: Ink['sea'], dark: string, dotc: string, lite = '#fff8e2'): Ink => ({ sea, dark, dotc, lite }), n = (sea: Ink['sea'], dark: string, key: string, lite: string, rimA: string, rimB: string): Ink => ({ sea, dark, key, lite, rimA, rimB });
+export const INKS: Record<string, [Ink, Ink]> = {
+  known: [c(['#1d0f7a', '#2f5cff', '#1fe0ff', '#ff3f9e', '#ffd23f'], '#6a48d8', '#ff2f8e'), n(['#0d0733', '#2f18a0', '#14b8d8', '#ff4f9e', '#ffb04a'], '#33249e', '#ffb8a6', '#ffe3a8', '#ff2f9a', '#2fd0ff')],
+  ember: [c(['#3a0838', '#c4123f', '#ff8a1f', '#ffd23f', '#fff0a0'], '#7a2a9a', '#ffb01f'), n(['#1a0426', '#6a0f3a', '#ff5a24', '#ff8a2a', '#ffd08a'], '#4a1470', '#ffae8a', '#ffd890', '#ff3a2a', '#b05aff')],
+  drowned: [c(['#062a5a', '#0a7ab8', '#3affc8', '#ffd23f', '#ff5a8a'], '#2a5ad8', '#ff5a8a'), n(['#041f3a', '#0b5a7a', '#3ff0c0', '#6affd0', '#ffe08a'], '#1c3a9a', '#ffd0b0', '#fff0b8', '#ff6ab0', '#3affd0')],
+  frost: [c(['#1a2a9a', '#4a8aff', '#c8f8ff', '#ff7ac0', '#ffe23f'], '#5a6af0', '#ff5aa8'), n(['#0a1050', '#2a4ad8', '#a0f0ff', '#ffb0e0', '#ffe8c8'], '#3a48c8', '#ffd0d8', '#fff2dc', '#ff7ad0', '#7ae8ff')],
+  whisper: [c(['#0a2a3a', '#0a7a5a', '#8aff5a', '#ffe23f', '#ff5ac0'], '#2a5aa8', '#b04aff'), n(['#04182e', '#0a4a5a', '#30cfa2', '#b0ff5a', '#ffe27a'], '#1f2f90', '#ffd8a0', '#fff0a0', '#b05aff', '#4affb0')],
+  turtle: [c(['#0a2a9a', '#0a9aff', '#5affd8', '#ff5a8a', '#ffe23f'], '#5a48e8', '#ff3f7a'), n(['#0a1a6a', '#1a6ae0', '#4affe0', '#ff6ab0', '#ffc05a'], '#3a2ab0', '#ffc8b0', '#fff0b0', '#ff4a9a', '#3ae0ff')],
+  monsoon: [c(['#0a3a3a', '#1a9a6a', '#d8ff5a', '#ff8a3a', '#ffe23f'], '#2a6a8a', '#ff6a3a'), n(['#06282e', '#0f6a5a', '#6fd598', '#ff9a5a', '#ffe07a'], '#1f3a8a', '#ffe0b0', '#fff4c0', '#ff5aa0', '#5affc0')],
+  salt: [c(['#b0205a', '#ff6a4a', '#ffe08a', '#ffd23f', '#fff0b0'], '#a04ac0', '#ff3f6a'), n(['#5a1f6a', '#e0567a', '#ffc08a', '#ff8a5a', '#fff0b0'], '#6a2aa0', '#ffc89a', '#fff0b8', '#ff3f8a', '#8a6aff')],
+  rift: [c(['#1a1060', '#5a3ad8', '#6ad8ff', '#ff6a2a', '#ffd23f'], '#6a3ac8', '#ff6a2a'), n(['#0e0a3a', '#3a2aa8', '#6ac0ff', '#ff6a4a', '#ffb04a'], '#3a2090', '#ffb89a', '#ffe0a0', '#ff5a2a', '#5aa0ff')],
+  sky: [c(['#3a5aff', '#8ac8ff', '#ffffff', '#ff8ac8', '#ffe23f'], '#6a7aff', '#ff7ab8'), n(['#4a3ad0', '#a08aff', '#ffd8f0', '#ffb0d0', '#fff0c8'], '#5a48d8', '#ffe0d8', '#fff4d0', '#ff7ac0', '#7ad8ff')],
+  hollow: [c(['#0a0428', '#2a10a0', '#1affd8', '#d83aff', '#5affe0'], '#4a2ac8', '#d83aff'), n(['#060318', '#1a1060', '#2affe0', '#c04aff', '#6affe0'], '#2a1a90', '#d0b0ff', '#e0d0ff', '#ff3ad0', '#2affe0')],
+  barrow: [c(['#1a2a5a', '#4a7ab8', '#c8f0d0', '#ff8a6a', '#ffe08a'], '#5a5ac8', '#ff6a8a'), n(['#101a3a', '#34508a', '#a0d8c8', '#ffa08a', '#ffe0b0'], '#34409a', '#ffd8c0', '#fff0c8', '#ff7aa0', '#8affd8')],
+  bones: [c(['#3a0a4a', '#b02a7a', '#ffb0a0', '#ffd23f', '#fff0b0'], '#8a3ab8', '#ff5a6a'), n(['#220a30', '#7a2a6a', '#ff9a9a', '#ffb08a', '#ffe0b8'], '#50208a', '#ffc8b0', '#fff0c8', '#ff4a7a', '#a08aff')],
+  olympus: [c(['#0a14a0', '#1a6aff', '#7ae8ff', '#ffd23f', '#ffffff'], '#5a5af0', '#ff5a5a'), n(['#080a5a', '#1a3ae0', '#5ad8ff', '#ffc04a', '#fff0a0'], '#3a34c0', '#ffdcb0', '#fff4c0', '#ff7a5a', '#5ad0ff')],
+  roma: [c(['#2a0a6a', '#8a2ad8', '#ffb07a', '#ff5a4a', '#ffd23f'], '#7a3ad0', '#ff3a4a'), n(['#1a0a4a', '#5a2ab0', '#ff9a8a', '#ff6a5a', '#ffcf7a'], '#4a2098', '#ffb890', '#ffe0a0', '#ff4a5a', '#9a7aff')],
+  meru: [c(['#8a2aa0', '#ff7ab0', '#fff0d0', '#ffc83f', '#ffffff'], '#a04ad8', '#ff4a8a'), n(['#6a2a9a', '#e07ab0', '#ffe0d0', '#ffc05a', '#fff0b0'], '#6a2ab0', '#ffd0a8', '#fff0b0', '#ff5a8a', '#ffb04a')],
+};

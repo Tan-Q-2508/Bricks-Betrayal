@@ -4,7 +4,7 @@ import type { Board, TO } from './board';
 import { makeBeast, type Beast } from './beasts';
 import { BEASTS } from '../../engine/defs';
 import { isWater } from '../../engine/hex';
-import { V3, back, ease, out } from './kit';
+import { SEE, V3, back, ease, out } from './kit';
 
 export const SIZE = 1.5;
 const DIVE = new Set(['tentacles', 'whirl', 'shade', 'seal', 'turtle', 'ship']), FLY = new Set(['bird', 'dragon', 'horse']), clamp = (x: number) => Math.max(0, Math.min(1, x));
@@ -15,12 +15,12 @@ export function critter(k: string, heads: number): Critter { const b = makeBeast
 export function attend(b: Critter, az: number, steep: number, dt: number) { const p = b.pose.rotation; let d = (b.yaw ?? az) - p.y; d -= Math.round(d / 6.2832) * 6.2832; p.y += d * (1 - Math.exp(-dt * (b.yaw === null ? 5 : 12))); p.x += ((b.yaw === null ? -b.lean * steep : 0) - p.x) * (1 - Math.exp(-dt * 8)); }
 /** Where a creature stands on its tile: in front of the number, never on top of it. */
 export const stand = (o: TO) => V3(0.72, isWater(o.t.t) ? 0.05 : o.y + 0.02, 0.62);
-const paints = new Map<string, T.Material>(), paint = (color: string, opacity: number) => { let m = paints.get(color); if (!m) paints.set(color, (m = new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, fog: false, toneMapped: false }))); return m; };
+const paints = new Map<string, T.Material>(), paint = (color: string, opacity: number) => { let m = paints.get(color); if (!m) paints.set(color, (m = new T.MeshBasicMaterial({ ...SEE, color, opacity, depthWrite: false, fog: false, toneMapped: false }))); return m; };
 /** A dark disc with a ring shows friend (green) or foe (red) at a glance, and keeps pale creatures readable on pale land. */
 function aura(k: string) { const g = new T.Group(), add = (geo: T.BufferGeometry, color: string, opacity: number, y: number) => { const m = new T.Mesh(geo.rotateX(-Math.PI / 2), paint(color, opacity)); m.position.y = y; m.renderOrder = 2; m.raycast = () => {}; g.add(m); }; add(new T.CircleGeometry(0.41, 28), '#0b2328', 0.34, 0.065); add(new T.RingGeometry(0.41, 0.5, 32), BEASTS[k].helper ? '#8ff5b4' : '#ff5a3c', 0.92, 0.07); g.name = 'aura'; return g; }
 const ringOn = (w: T.Group, on: boolean) => { const r = w.getObjectByName('aura'); if (r) r.visible = on; };
 /** A ring of dust that runs outwards over the ground. */
-export async function shock(b: Board, at: T.Vector3, col: string, r = 3.2) { const m = new T.Mesh(new T.RingGeometry(0.82, 1, 44).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: col, transparent: true, depthWrite: false, fog: false, toneMapped: false })); m.position.copy(at).setY(at.y + 0.12); m.renderOrder = 4; b.sc.add(m); await b.tw(650, (t) => { m.scale.setScalar(0.3 + r * out(t)); (m.material as T.MeshBasicMaterial).opacity = 0.9 * (1 - t); }); m.removeFromParent(); m.geometry.dispose(); }
+export async function shock(b: Board, at: T.Vector3, col: string, r = 3.2) { const m = new T.Mesh(new T.RingGeometry(0.82, 1, 44).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ ...SEE, color: col, depthWrite: false, fog: false, toneMapped: false })); m.position.copy(at).setY(at.y + 0.12); m.renderOrder = 4; b.sc.add(m); await b.tw(650, (t) => { m.scale.setScalar(0.3 + r * out(t)); (m.material as T.MeshBasicMaterial).opacity = 0.9 * (1 - t); }); m.removeFromParent(); m.geometry.dispose(); }
 
 /** A creature wakes: it climbs out of the ground, comes up from the deep or swoops down from the sky, and then its ring lights up. */
 export async function arise(b: Board, i: number, k: string, late = 0) {

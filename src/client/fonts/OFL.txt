@@ -1,4 +1,6 @@
-Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+Alegreya Sans (figures-500, figures-700, figures-800): Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+Bangers (bangers-latin-400-normal): Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)
+Knewave (knewave-latin-400-normal): Copyright (c) 2010, Tyler Finck <hello@sursly.com>, with Reserved Font Name: "Knewave".
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

@@ -35,7 +35,7 @@ let lastDoing = '', doingAt = 0;
 /** Tells the others what this player is busy with, so watching is never a mystery. */
 export function doing(k: string) { const t = performance.now(); if (!ws || ws.readyState !== 1 || k === lastDoing || (t - doingAt < 400 && k)) return; lastDoing = k; doingAt = t; ws.send(JSON.stringify({ t: 'doing', k })); }
 export function leave(tell = true) { want = false; clearTimeout(timer); const s = ws; ws = null; if (s) { if (tell && s.readyState === 1) s.send(JSON.stringify({ t: 'leave', n: ++seq })); s.close(); } waits.clear(); S.conn = 'off'; }
-beat = window.setInterval(() => { if (!ws || ws.readyState !== 1) return; if (performance.now() - lastPong > 22_000) { ws.close(); const s = ws; ws.onclose?.(new CloseEvent('close')); void s; return; } ws.send('ping'); }, 10_000);
+beat = window.setInterval(() => { const s = ws; if (!s || s.readyState !== 1) return; if (performance.now() - lastPong > 22_000) { s.close(); if (ws === s) s.onclose?.(new CloseEvent('close')); return; } s.send('ping'); }, 10_000);
 poke = window.setInterval(() => { if (ws?.readyState === 1 && !document.hidden && S.screen === 'game') ws.send(JSON.stringify({ t: 'poke' })); if (ws && S.screen !== 'home') keep('bb.at', String(Date.now())); }, 30_000); void beat; void poke;
 const wake = () => { if (want && !ws && !document.hidden) { tries = 0; dial(); } else if (ws?.readyState === 1 && !document.hidden) ws.send('ping'); };
 document.addEventListener('visibilitychange', wake); addEventListener('online', wake); addEventListener('pageshow', wake);

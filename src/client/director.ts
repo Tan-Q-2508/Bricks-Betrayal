@@ -57,6 +57,7 @@ async function go() {
   while (queue.length && mine === run) {
     const { evs, to } = queue.shift()!;
     for (let i = 0; i < evs.length && mine === run; i++) {
+      stage?.b.redress(); // a look picked in the meantime
       const e = evs[i], rest = evs.slice(i + 1), st = S.g!, nx = after(st, e, to, rest, S.me), l = light(e, st); if (e.k === 'round' || e.k === 'half') { S.stage = e.k; S.num = e.k === 'round' ? e.n : st.round; S.then = to.pend.length || to.phase !== 'roll' ? -1 : to.turn; } else if (e.k === 'turn' || e.k === 'roll') S.stage = ''; else if (S.stage !== 'round' && S.stage !== 'half') { S.stage = e.k === 'stir' ? 'sent' : e.k === 'verdict' ? 'votes' : e.k === 'tithe' ? 'paid' : ''; if (e.k === 'tithe') S.then = e.p; }
       const hid = document.hidden, line = say(e, st, S.me), ms = time(e, rest), r = tempo(e, rest); left = evs.slice(i); S.playing = busy(); note([e], { ...st, round: e.k === 'round' ? e.n : st.round });
       if (hid && line && (line.y || BIG.has(e.k)) && !['roll', 'turn'].includes(e.k)) S.away.push(line);

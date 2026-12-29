@@ -4,7 +4,7 @@ import { autoMove, botMove } from '../engine/bot';
 import { act, newGame } from '../engine/game';
 import { publicGame } from '../engine/view';
 import { mapById } from '../engine/maps';
-import { attach } from './director';
+import { attach, showing } from './director';
 import { showcase } from './show';
 import { S, keep, set, toast } from './store';
 import { Stage, movesCamera } from './stage';
@@ -23,9 +23,9 @@ setInterval(() => {
   if (!stage || document.hidden || !stage.b.ren.getContext().isContextLost()) { lost = 0; return; } lost ||= Date.now(); if (Date.now() - lost < 5000) return;
   try { if (Date.now() - Number(sessionStorage.getItem('bb.fresh') ?? 0) < 90_000) return; sessionStorage.setItem('bb.fresh', String(Date.now())); } catch { return; } keep('bb.at', String(Date.now())); location.reload();
 }, 1000);
-/** Called after every redraw: new map, new quality, room for the panels. */
+/** Called after every redraw: new map, new look, new quality, room for the panels. */
 export function refresh() {
-  const b = stage?.b; if (!b) return; if (quality !== S.opts.quality) { quality = S.opts.quality; b.setQuality(S.opts.quality); } const game = S.screen === 'game'; b.turning = !game; pads(); if (game) { shown = ''; return; }
+  const b = stage?.b; if (!b) return; if (quality !== S.opts.quality) { quality = S.opts.quality; b.setQuality(S.opts.quality); } b.setLook(S.look); if (S.screen !== 'game' || !showing()) b.redress(); const game = S.screen === 'game'; b.turning = !game; pads(); if (game) { shown = ''; return; }
   const id = showcase(), key = `${S.screen}${id}`; if (key === shown) return; shown = key; b.setMarks([], null); b.sync(village(id, S.screen === 'home')); b.orbit();
 }
 let last = '';

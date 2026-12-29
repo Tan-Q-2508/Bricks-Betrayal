@@ -14,7 +14,9 @@ export const S = {
   screen: 'home' as 'home' | 'lobby' | 'game', name: '', code: '', room: null as Shared | null, live: null as View | null, g: null as View | null, me: -1, skew: 0,
   conn: 'off' as 'off' | 'on' | 'retry', gone: '', low: false, sheet: '', arg: null as any, mode: null as Mode | null, mini: false, tile: -1,
   now: null as (Say & { id: number; ms: number; big: boolean }) | null, log: [] as { id: number; r: number; s: Say }[], toasts: [] as { id: number; text: string; bad?: boolean }[], doing: {} as Record<string, { k: string; at: number }>,
-  away: [] as Say[], playing: false, stage: '' as '' | 'round' | 'half' | 'sent' | 'votes' | 'paid', then: -1, num: 0, opts: { sound: true, follow: true, quality: 'auto' as 'auto' | 'high' | 'low', full: true, hints: true, moved: false },
+  away: [] as Say[], playing: false, stage: '' as '' | 'round' | 'half' | 'sent' | 'votes' | 'paid', then: -1, num: 0, opts: { sound: true, follow: true, quality: 'auto' as 'auto' | 'high' | 'low', full: true, hints: true, moved: false, look: 'model' as 'model' | 'comic' | 'paint' },
+  /** The look whose lettering has arrived: 0 model, 1 comic, 2 painted. */
+  look: 0,
 };
 try { Object.assign(S.opts, JSON.parse(localStorage.getItem('bb.opts') ?? '{}')); S.name = localStorage.getItem('bb.name') ?? ''; } catch { /* private mode */ }
 export const keep = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
@@ -23,6 +25,7 @@ const subs = new Set<() => void>(); let due = false;
 /** Redraws the screens, at most once per frame. */
 export function bump() { if (due) return; due = true; queueMicrotask(() => { due = false; subs.forEach((f) => f()); }); }
 export function set(p: Partial<typeof S>) { Object.assign(S, p); bump(); }
+/** Changes one of my own options. They stay on this device. */
 export function setOpt(p: Partial<typeof S.opts>) { Object.assign(S.opts, p); keep('bb.opts', JSON.stringify(S.opts)); bump(); }
 export function useStore() { const [, f] = useState(0); useEffect(() => { const g = () => f((n) => n + 1); subs.add(g); return () => { subs.delete(g); }; }, []); return S; }
 let tid = 1;

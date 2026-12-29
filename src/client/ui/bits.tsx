@@ -5,8 +5,9 @@ import { COLORS, RN, type Cost } from '../../engine/defs';
 import type { Hand } from '../../engine/types';
 import { RCOL } from '../colors';
 import { Icon } from '../icons';
+import { LOOKS, type LookId } from '../look';
 import { play } from '../sound';
-import { S, bump, serverNow } from '../store';
+import { S, bump, serverNow, setOpt } from '../store';
 
 /* ------------------------------------------------------------------ info icon + one shared popover */
 interface Tip { el: HTMLElement; t: string; x: ComponentChildren; pin: boolean }
@@ -39,6 +40,9 @@ export function Btn({ n, k = '', ic, on, off, why, title, id, small }: { n?: Com
 export function Seg<T>({ v, opts, set, off, label }: { v: T; opts: readonly [T, ComponentChildren][]; set: (v: T) => void; off?: boolean; label: string }) {
   return <div class="seg" role="radiogroup" aria-label={label}>{opts.map(([k, n]) => <button type="button" role="radio" aria-checked={k === v} disabled={off && k !== v} class={k === v ? 'on' : ''} onClick={() => { if (!off && k !== v) { play('tap'); set(k); } }}>{n}</button>)}</div>;
 }
+/** How the whole game is drawn, on this screen only. */
+export const LookPick = () => <Seg<LookId> label="Look" v={S.opts.look} set={(look) => setOpt({ look })} opts={LOOKS.map((l) => [l.id, l.n] as const)} />;
+export const LookInfo = () => <Info t="Look" x={<>{LOOKS.map((l) => <p><strong>{l.n}.</strong> {l.x}</p>)}<p>Only your own screen changes. Everyone picks their own, and you can switch at any time, even in the middle of a game.</p></>} />;
 /** For "twice a round" and the like. */
 export const TIMES = ['never', 'once', 'twice', 'three times'];
 export const Switch = ({ v, set, off, label }: { v: boolean; set: (v: boolean) => void; off?: boolean; label: string }) => <button type="button" class={`switch${v ? ' on' : ''}`} role="switch" aria-checked={v} aria-label={label} disabled={off} onClick={() => { play('tap'); set(!v); }}><i /></button>;

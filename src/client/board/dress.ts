@@ -1,6 +1,6 @@
 // What stands on each tile. Local coordinates: the tile's centre is 0,0 and y is the ground height.
 import * as T from 'three';
-import { GEO, Pot, V3, cyl, glow, mix, rnd, rr } from './kit';
+import { GEO, PIECE, Pot, SHINE, SKIN, V3, cyl, glow, mix, rnd, rr } from './kit';
 import type { Look } from './looks';
 
 export const H: Record<string, number> = { W: 0.62, C: 0.72, S: 1, G: 0.5, M: 0.6, V: 1.05, U: 0.6, L: 0.66, D: 0.42, I: 0.16, B: 1.25, '?': 0.55, O: 0.1, F: 0.1 };
@@ -106,10 +106,10 @@ export function beacon(stage: number, c: string): { g: T.Group; spin?: T.Object3
   if (stage < 3) { g.add(P.mesh()); return { g }; }
   for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; P.add(rod, '#4a3f38', Math.cos(a) * 0.13, 1.68, Math.sin(a) * 0.13, [0.014, 0.26, 0.014]); } P.add(c7, c, 0, 1.92, 0, [0.2, 0.22, 0.2]); g.add(P.mesh());
   const lamp = new T.Mesh(ball, glow('#ffe08a', 3.2)); lamp.userData.keep = true; lamp.scale.setScalar(0.1); lamp.position.y = 1.69; g.add(lamp); const spin = new T.Group(); spin.position.y = 1.69;
-  for (const s of [0, Math.PI]) { const k = new T.ConeGeometry(0.34, 3, 12, 6, true).rotateZ(Math.PI / 2).translate(1.5, 0, 0), q = k.attributes.position, cc = new Float32Array(q.count * 3); for (let i = 0; i < q.count; i++) { const f = Math.pow(Math.max(0, 1 - q.getX(i) / 3), 1.7) * 0.42; cc.set([f, f * 0.86, f * 0.5], i * 3); } k.setAttribute('color', new T.BufferAttribute(cc, 3)); const m = new T.Mesh(k, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false, toneMapped: false })); m.rotation.y = s; m.rotation.z = 0; spin.add(m); } g.add(spin); return { g, spin };
+  for (const s of [0, Math.PI]) { const k = new T.ConeGeometry(0.34, 3, 12, 6, true).rotateZ(Math.PI / 2).translate(1.5, 0, 0), q = k.attributes.position, cc = new Float32Array(q.count * 3); for (let i = 0; i < q.count; i++) { const f = Math.pow(Math.max(0, 1 - q.getX(i) / 3), 1.7) * 0.42; cc.set([f, f * 0.86, f * 0.5], i * 3); } k.setAttribute('color', new T.BufferAttribute(cc, 3)); const m = new T.Mesh(k, new T.MeshBasicMaterial({ ...SHINE, vertexColors: true, depthWrite: false, side: T.DoubleSide, fog: false, toneMapped: false })); m.rotation.y = s; m.rotation.z = 0; spin.add(m); } g.add(spin); return { g, spin };
 }
 export function crownModel(): T.Group {
-  const P = new Pot(), g = new T.Group(); P.add(new T.CylinderGeometry(0.27, 0.24, 0.12, 12, 1, true), '#f4c542', 0, 0, 0, 1, 0, 0, 0, 0.16); for (let i = 0; i < 6; i++) { const a = i * 1.047; P.add(c4, '#ffd75e', Math.cos(a) * 0.25, 0.15, Math.sin(a) * 0.25, [0.08, 0.2, 0.05], -a + 1.571); P.add(ball, i % 2 ? '#ff6a4d' : '#6fd8ff', Math.cos(a) * 0.265, 0.26, Math.sin(a) * 0.265, 0.035); } const m = P.mesh(new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.35, emissive: '#7a4a00', emissiveIntensity: 0.5, side: T.DoubleSide })); m.castShadow = false; g.add(m); return g;
+  const P = new Pot(), g = new T.Group(); P.add(new T.CylinderGeometry(0.27, 0.24, 0.12, 12, 1, true), '#f4c542', 0, 0, 0, 1, 0, 0, 0, 0.16); for (let i = 0; i < 6; i++) { const a = i * 1.047; P.add(c4, '#ffd75e', Math.cos(a) * 0.25, 0.15, Math.sin(a) * 0.25, [0.08, 0.2, 0.05], -a + 1.571); P.add(ball, i % 2 ? '#ff6a4d' : '#6fd8ff', Math.cos(a) * 0.265, 0.26, Math.sin(a) * 0.265, 0.035); } const m = P.mesh(SKIN.n ? PIECE : new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.35, emissive: '#7a4a00', emissiveIntensity: 0.5, side: T.DoubleSide })); m.castShadow = false; g.add(m); return g;
 }
 /** A raider's longship. Faces +x. */
 export function longship(i: number): Pot {

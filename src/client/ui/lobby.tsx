@@ -11,7 +11,7 @@ import { Icon } from '../icons';
 import { leave } from '../net';
 import { play } from '../sound';
 import { S, isHost, keep, open, set, toast, type Member } from '../store';
-import { Btn, Crest, Info, Seg, Switch } from './bits';
+import { Btn, Crest, Info, LookInfo, LookPick, Seg, Switch } from './bits';
 import { MapTip, Mini, Pips, RealmTip } from './maps';
 
 const change = (s: Partial<Settings>) => {
@@ -58,5 +58,5 @@ function ModsTab({ s, host }: P) {
     {Object.entries(MOD_GROUPS).map(([g, t]) => <><h3>{t}</h3><div class="mods">{Object.entries(MODS).filter(([, m]) => m.group === g).map(([k, m]) => { const on = s.mods.includes(k), why = on ? '' : modClash(s, k); return <span class={`mod${on ? ' on' : ''}${why ? ' no' : ''}`}><button type="button" aria-pressed={on} aria-disabled={!!why || !host} onClick={() => flip(k)}>{on && <Icon n="ok" s={17} />}{m.name}</button><Info t={m.name} x={<><p>{modSays(k)}</p>{why && <p class="no"><strong>Not now.</strong> {why}.</p>}</>} /></span>; })}</div></>)}</>;
 }
 function MoreTab({ s, host }: P) {
-  const groups = [...new Set(SETTINGS.map((x) => x.group))]; return <>{groups.map((g) => <><h3>{g}</h3>{SETTINGS.filter((x) => x.group === g && (!x.when || x.when(s))).map((x) => { const v = (s as any)[x.k], opts = x.opts && !x.opts.some(([k]) => k === v) ? [...x.opts, [v, String(v)] as [any, string]] : x.opts; return <div class={`set${x.opts ? ' wide' : ''}`}><span>{x.name}<Info t={x.name} x={x.text} /></span>{opts ? <Seg label={x.name} v={v} opts={opts} off={!host} set={(y) => change({ [x.k]: y } as any)} /> : <Switch label={x.name} v={v} off={!host} set={(y) => change({ [x.k]: y } as any)} />}</div>; })}</>)}</>;
+  const groups = [...new Set(SETTINGS.map((x) => x.group))]; return <>{groups.map((g) => <><h3>{g}</h3>{SETTINGS.filter((x) => x.group === g && (!x.when || x.when(s))).map((x) => { const v = (s as any)[x.k], opts = x.opts && !x.opts.some(([k]) => k === v) ? [...x.opts, [v, String(v)] as [any, string]] : x.opts; return <div class={`set${x.opts ? ' wide' : ''}`}><span>{x.name}<Info t={x.name} x={x.text} /></span>{opts ? <Seg label={x.name} v={v} opts={opts} off={!host} set={(y) => change({ [x.k]: y } as any)} /> : <Switch label={x.name} v={v} off={!host} set={(y) => change({ [x.k]: y } as any)} />}</div>; })}</>)}<h3>Your screen</h3><div class="set wide"><span>Look<LookInfo /></span><LookPick /></div></>;
 }

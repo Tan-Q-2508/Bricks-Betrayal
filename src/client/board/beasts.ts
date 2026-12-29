@@ -1,7 +1,7 @@
 // Creatures. Our own low-poly designs of shared myths and animals. Each is modelled looking along +x and has its own way of moving.
 import * as T from 'three';
 import { BEASTS } from '../../engine/defs';
-import { GEO, Pot, SOLID, V3, cyl, glow, mix, rnd, seed } from './kit';
+import { GEO, LOOK0, Pot, SEE, SOLID, V3, cyl, glow, mix, rnd, seed } from './kit';
 import { hut } from './dress';
 const { box, ico, ico0, dod, c4, c5, c7, trunk, ball, half, rod, torus } = GEO, TAU = Math.PI * 2;
 /** `rest` is the way it is turned when it stands still, `lean` how far it leans back so its face shows from above. */
@@ -69,11 +69,11 @@ const fringe = (P: Pot, n: number, x: number, y: number, r: number, len: number,
 const lit = (g: T.Object3D, x: number, y: number, z: number, s: number | P3, c: string, i = 1.3, geo: T.BufferGeometry = ball) => { const m = new T.Mesh(geo, glow(c, i)); m.userData.keep = true; if (typeof s === 'number') m.scale.setScalar(s); else m.scale.set(...s); m.position.set(x, y, z); g.add(m); return m; };
 const eyes = (g: T.Object3D, x: number, y: number, z: number, s: number, c: string, i = 1.3) => { for (const k of two) lit(g, x, y, k * z, s, c, i); };
 /** Creatures keep a little of their own colour in the shade, so they stand out from the land. */
-const lively = <M extends T.Material>(m: M, k: number) => { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*${k.toFixed(2)};`); }; m.customProgramCacheKey = () => 'lively' + k; return m; }, LIVE = lively(SOLID.clone(), 0.3);
+const lively = <M extends T.Material>(m: M, k: number) => { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, LOOK0); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*${k.toFixed(2)};`); }; m.customProgramCacheKey = () => 'lively' + k; return m; }, LIVE = lively(SOLID.clone(), 0.3);
 const mats = new Map<string, T.Material>(), own = (k: string, f: () => T.Material) => { let m = mats.get(k); if (!m) mats.set(k, (m = f())); return m; };
-const veil = (c: string, o = 0.86) => own('veil' + c + o, () => lively(new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: true, opacity: o, emissive: c, emissiveIntensity: 0.12, side: T.DoubleSide }), 0.26));
+const veil = (c: string, o = 0.86) => own('veil' + c + o, () => lively(new T.MeshLambertMaterial({ ...SEE, vertexColors: true, flatShading: true, opacity: o, emissive: c, emissiveIntensity: 0.12, side: T.DoubleSide }), 0.26));
 const ember = () => own('ember', () => lively(new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: '#ff6a1a', emissiveIntensity: 0.22, side: T.DoubleSide }), 0.5));
-const thin = (c: string, o: number) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide });
+const thin = (c: string, o: number) => new T.MeshBasicMaterial({ ...SEE, color: c, opacity: o, depthWrite: false, side: T.DoubleSide });
 const hoop = (r: number, w: number, c: string, o: number) => { const m = new T.Mesh(new T.RingGeometry(r - w, r, 28).rotateX(-Math.PI / 2), thin(c, o)); m.raycast = () => {}; return m; };
 
 /* ------------------------------------------------------------------ the creatures */

@@ -4,7 +4,7 @@ import type { Board, TO } from './board';
 import { NB, isWater } from '../../engine/hex';
 import { critter } from './moves';
 import { beast4, rock } from './dress';
-import { GEO, Pot, SOLID, V3, canvas, ease, glow, out, rnd, rr, seed, toss } from './kit';
+import { GEO, LOOK0, Pot, SEE, SOLID, V3, canvas, ease, glow, mix, out, rnd, rr, seed, toss } from './kit';
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x)), step = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, R = Math.random;
 /** Time for everything that shimmers by itself. */
@@ -28,7 +28,7 @@ function coat(c: Kind) {
   const u = { uK: { value: 0 }, uT: clock, tint: { value: new T.Color(c.tint) }, tintK: { value: c.k }, top: { value: new T.Color(c.top ?? c.tint) }, topK: { value: c.tk ?? 0 }, hot: { value: new T.Color(c.hot ?? '#000') }, hotK: { value: c.hk ?? 0 }, spots: { value: c.spots ? 1 : 0 }, dry: { value: c.dry ?? 0 } };
   const m = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: T.DoubleSide }), brk = !!c.brk;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uK;varying vec3 vP;${brk ? 'attribute vec3 brk;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvP=position;${brk ? 'transformed+=brk*uK;' : ''}`);
+    Object.assign(s.uniforms, u, LOOK0); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uK;varying vec3 vP;${brk ? 'attribute vec3 brk;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvP=position;${brk ? 'transformed+=brk*uK;' : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uK,uT,tintK,topK,hotK,spots,dry;uniform vec3 tint,top,hot;varying vec3 vP;').replace('#include <normal_fragment_maps>', PATCH);
   }; m.customProgramCacheKey = () => 'coat' + brk; return { m, u };
 }
@@ -47,10 +47,15 @@ void main(){float a=n2(w*1.35+t*.12),b=n2(w.yx*2.3-t*.2),n=smoothstep(.11,.0,abs
 }`;
 /** Moving water lying on a tile. */
 function sheet(o: TO, [col, foam]: [string, string], round = false) {
-  const m = new T.Mesh(o.shape.clone(), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 }, t: clock, soft: { value: round ? 1 : 0 }, col: { value: new T.Color(col) }, foam: { value: new T.Color(foam) } }, vertexShader: 'varying vec2 w,l;void main(){l=position.xy;vec4 p=modelMatrix*vec4(position,1.);w=p.xz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: SHEET }));
+  const m = new T.Mesh(o.shape.clone(), new T.ShaderMaterial({ ...SEE, depthWrite: false, uniforms: { k: { value: 0 }, t: clock, soft: { value: round ? 1 : 0 }, col: { value: new T.Color(col) }, foam: { value: new T.Color(foam) } }, vertexShader: 'varying vec2 w,l;void main(){l=position.xy;vec4 p=modelMatrix*vec4(position,1.);w=p.xz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: SHEET }));
   m.rotation.x = -Math.PI / 2; m.scale.setScalar(1 / 0.97); m.renderOrder = 2; return m;
 }
-const PIT = new T.MeshBasicMaterial({ color: '#160e10', side: T.DoubleSide });
+/** A hole in the ground: layers of earth that get darker towards the middle, with the side facing the sun a little lighter. */
+function hole(o: TO) {
+  const P = new Pot(), rim = o.rim!, N = rim.length, at = (i: number, k: number, y: number) => { const v = rim[i % N], j = k > 0.9 || k < 0.1 ? 0 : (((i % N) * 7 + Math.round(k * 10) * 3) % 5) * 0.022 - 0.044; return V3(v.x * (k + j), Math.max(0.2, v.y - 0.05) * (1 - y) + 0.2 * y, v.z * (k + j)); }, S: [number, number, string][] = [[0.985, 0, '#8a6450'], [0.84, 0.35, '#64463c'], [0.62, 0.7, '#432e2c'], [0.38, 0.9, '#2a1c20'], [0, 1, '#160e14']];
+  for (let r = 0; r < S.length - 1; r++) for (let i = 0; i < N; i++) { const [a, ya, ca] = S[r], [b, yb, cb] = S[r + 1], m = V3().addVectors(rim[i], rim[(i + 1) % N]).normalize(), sun = 0.16 * (m.x * 0.83 - m.z * 0.56), f = (c: string) => mix(c, sun > 0 ? '#d8a884' : '#000000', Math.abs(sun) * (1.6 - r * 0.3)), A = at(i, a, ya), B = at(i + 1, a, ya), C = at(i + 1, b, yb), D = at(i, b, yb), c1 = f(ca), c2 = f(mix(ca, cb, 0.55)); P.tri(A, D, B, c1); if (b) P.tri(B, D, C, c2); }
+  const m = P.mesh(); m.castShadow = false; return m;
+}
 
 /** One condition on one tile. `set(0…1)` moves it between untouched and fully struck. */
 export class Wear {
@@ -58,7 +63,7 @@ export class Wear {
   constructor(b: Board, o: TO, key: string) {
     this.b = b; this.o = o; this.key = key; const c = (this.kind = KINDS[key] ?? KINDS.quake); this.c = coat(c); if (o.body) { if (c.brk) { shatter(o.body.geometry, c.brk, o.t.id); if (o.bare) { o.bare = 0; b.tidy(); } } o.body.material = this.c.m; }
     if (c.water) { this.water = sheet(o, c.water, c.round); o.g.add(this.water); }
-    if (c.brk) { this.pit = new T.Mesh(o.shape.clone(), PIT); this.pit.rotation.x = -Math.PI / 2; this.pit.position.y = 0.05; this.pit.scale.setScalar(0.94); o.g.add(this.pit); }
+    if (c.brk && o.rim) o.g.add((this.pit = hole(o)));
     if (c.pile) { seed(o.t.id + 3); for (let i = 0; i < 6; i++) { const P = new Pot(); for (let j = 0; j < 3; j++) { const a = rnd() * 6.28, d = rr(0.1, 1.15); rock(P, Math.cos(a) * d, o.y + rr(0, 0.25), Math.sin(a) * d, rr(0.22, 0.5), j % 2 ? '#8a7a6e' : '#6e6058'); } const m = P.mesh(); this.rocks.push(m); o.g.add(m); } }
     this.set(0);
   }
@@ -126,13 +131,13 @@ export async function wave(b: Board, dir: number, ids: number[]) {
   await b.tw(2700, (t) => { const p1 = P0 + (end - P0) * (0.45 * t + 0.55 * t * t * (3 - 2 * t)); if (b.time > at0) speed = Math.min(9, (p1 - P) / (b.time - at0)); at0 = b.time; P = p1; const past = clamp((P - land) / Math.max(1, end - land)); H = P < land ? 1.2 + 2.8 * step(P0, land, P) : 4 - 1.9 * past; H *= 1 - step(0.86, 1, t); tide.value = t0 - 0.2 + 0.2 * step(0.35, 0.8, t); if (P > land && P < land + 1) b.shake = 0.22; else b.shake = Math.max(0.07, b.shake * 0.96); shape(); ws.forEach((w, i) => w.set(Math.max(w.k, step(-0.9, 1.6, P - al[i])))); });
   H = 0.7; spray(60, 2.4); b.shake = 0; tide.value = t0; toss(m); await b.wait(1000);
 }
-const WATERY = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: true, side: T.DoubleSide, emissive: '#1a5a78', emissiveIntensity: 0.16 });
+const WATERY = new T.MeshLambertMaterial({ ...SEE, vertexColors: true, flatShading: true, side: T.DoubleSide, emissive: '#1a5a78', emissiveIntensity: 0.16 }); WATERY.onBeforeCompile = (s) => { Object.assign(s.uniforms, LOOK0); };
 
 /* ------------------------------------------------------------------ weather */
 const soft = () => canvas('soft', 128, 128, (x) => { const g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
 /** Banks of mist that roll over the island. */
 export async function mist(b: Board, col: string, ms = 3400, thick = 0.5, wind = 1) {
-  const r = b.radius, c = b.centre, ss = Array.from({ length: 16 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: soft(), color: col, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false })); s.renderOrder = 4; const w = r * (0.5 + R() * 0.5); s.scale.set(w * 1.5, w * 0.62, 1); s.position.set(c.x + (R() - 0.5) * 2.1 * r, 1.4, c.z + (R() - 0.5) * 1.7 * r); s.userData.v = (0.3 + R() * 0.7) * r * 0.24 * wind; b.sc.add(s); return s; }), x0 = ss.map((s) => s.position.x), v = ss.map((s) => s.userData.v as number); await b.tw(ms, (t) => ss.forEach((s, i) => { s.position.x = x0[i] + v[i] * (t - 0.5) * 2; s.material.opacity = thick * step(0, 0.25, t) * step(1, 0.7, t); })); ss.forEach(toss);
+  const r = b.radius, c = b.centre, ss = Array.from({ length: 16 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ ...SEE, map: soft(), color: col, opacity: 0, depthTest: false, depthWrite: false, fog: false })); s.renderOrder = 4; const w = r * (0.5 + R() * 0.5); s.scale.set(w * 1.5, w * 0.62, 1); s.position.set(c.x + (R() - 0.5) * 2.1 * r, 1.4, c.z + (R() - 0.5) * 1.7 * r); s.userData.v = (0.3 + R() * 0.7) * r * 0.24 * wind; b.sc.add(s); return s; }), x0 = ss.map((s) => s.position.x), v = ss.map((s) => s.userData.v as number); await b.tw(ms, (t) => ss.forEach((s, i) => { s.position.x = x0[i] + v[i] * (t - 0.5) * 2; s.material.opacity = thick * step(0, 0.25, t) * step(1, 0.7, t); })); ss.forEach(toss);
 }
 /** Clouds over the sun: land and sea both darken, then clear. */
 function dim(b: Board, ms: number, k: number) { const s = b.sun.intensity, h = b.hemi.intensity, u = b.seaU.lum, l = u.value; return b.tw(ms, (t) => { const x = step(0, 0.18, t) * step(1, 0.8, t); b.sun.intensity = s * (1 - k * x); b.hemi.intensity = h * (1 - k * 0.55 * x); u.value = l * (1 - k * 0.8 * x); }).then(() => { b.sun.intensity = s; b.hemi.intensity = h; u.value = l; }); }
@@ -172,5 +177,5 @@ export async function herd(b: Board, ids: number[], away: boolean, ms = 3000) {
 /** Draws one of everything once, unseen, so nothing stutters the first time it is needed. */
 export function warm(b: Board) {
   const g = new T.Group(), box = new T.BufferGeometry(); box.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 0, 1], 3)); box.setAttribute('normal', new T.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); box.setAttribute('color', new T.Float32BufferAttribute(new Array(12).fill(1), 4)); const thin = box.clone(); thin.setAttribute('color', new T.Float32BufferAttribute(new Array(9).fill(1), 3)); thin.setAttribute('brk', new T.Float32BufferAttribute(new Array(9).fill(0), 3));
-  const o = [...b.tiles.values()][0]; if (!o) return; for (const k of ['quake', 'fire']) { const m = new T.Mesh(thin, coat(KINDS[k]).m); m.receiveShadow = m.castShadow = true; g.add(m); } const some = ['kraken', 'banshee', 'phoenix'].map((k) => critter(k, 0)); for (const c of some) g.add(c.wrap); g.add(new T.Mesh(box, WATERY), sheet(o, ['#fff', '#fff']), new T.Mesh(thin, PIT), new T.Mesh(thin, FLASH), new T.Sprite(new T.SpriteMaterial({ map: soft(), transparent: true, depthTest: false, depthWrite: false, fog: false })), new T.Mesh(thin, glow('#ff6a2a', 2))); g.position.y = -50; b.sc.add(g); void b.ren.compileAsync(g, b.cam, b.sc).catch(() => 0).then(() => { for (const c of some) toss(c.wrap); g.removeFromParent(); });
+  const o = [...b.tiles.values()][0]; if (!o) return; for (const k of ['quake', 'fire']) { const m = new T.Mesh(thin, coat(KINDS[k]).m); m.receiveShadow = m.castShadow = true; g.add(m); } const some = ['kraken', 'banshee', 'phoenix'].map((k) => critter(k, 0)); for (const c of some) g.add(c.wrap); g.add(new T.Mesh(box, WATERY), sheet(o, ['#fff', '#fff']), new T.Mesh(thin, FLASH), new T.Sprite(new T.SpriteMaterial({ ...SEE, map: soft(), depthTest: false, depthWrite: false, fog: false })), new T.Mesh(thin, glow('#ff6a2a', 2))); g.position.y = -50; b.sc.add(g); void b.ren.compileAsync(g, b.cam, b.sc).catch(() => 0).then(() => { for (const c of some) toss(c.wrap); g.removeFromParent(); });
 }

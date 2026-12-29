@@ -6,7 +6,7 @@ import { createRoom, enter, roomExists } from '../net';
 import { play, wakeSound } from '../sound';
 import { S, keep, open, set } from '../store';
 import { showcase, nextShow } from '../show';
-import { Btn, goFull } from './bits';
+import { Btn, LookInfo, LookPick, goFull } from './bits';
 
 const saved = () => { try { return localStorage.getItem('bb.room') ?? ''; } catch { return ''; } }, invite = () => { const c = location.hash.replace('#', '').toUpperCase(); return /^[A-Z]{4}$/.test(c) ? c : ''; };
 export async function go(code: string, name: string): Promise<string> { const err = await enter(code, name); if (err) return err; keep('bb.name', S.name); keep('bb.room', code); keep('bb.at', String(Date.now())); history.replaceState(null, '', `#${code}`); return ''; }
@@ -27,7 +27,8 @@ export function Home() {
       {inv ? <><Btn k="main big" n={busy === 'back' ? `Back to room ${last}…` : busy === 'join' ? 'Joining…' : `Join room ${inv}`} off={!!busy} on={() => join(inv)} /><Btn k="quiet" n="Create my own room instead" off={!!busy} on={make} /></>
         : <><Btn k="main big" n={busy === 'back' ? `Back to room ${last}…` : busy === 'make' ? 'Opening a room…' : 'Create a room'} off={!!busy} on={make} /><div class="join"><label for="code">Or join with a code</label><div><input id="code" class="code" value={code} maxLength={4} autocomplete="off" autocapitalize="characters" spellcheck={false} placeholder="ABCD" onInput={(e) => { setCode(e.currentTarget.value.toUpperCase().replace(/[^A-Z]/g, '')); setErr(''); }} /><Btn n={busy === 'join' ? 'Joining…' : 'Join'} off={!!busy || code.length < 4} on={() => join(code)} /></div></div></>}
       {last && last !== inv && <Btn k="quiet" ic="back" n={`Back to room ${last}`} off={!!busy} on={() => join(last)} />}
-      <p class="err" role="alert">{err || S.gone}</p></form></div>
+      <p class="err" role="alert">{err || S.gone}</p></form>
+    <div class="look"><span>Look<LookInfo /></span><LookPick /></div></div>
     <div class="corner tr"><Btn k="glass" ic="book" n="How to play" on={() => open('rules')} /><Btn k="glass" ic="gear" title="Options" on={() => open('options')} /></div>
     {m && <button type="button" class="where" onClick={() => { play('tap'); nextShow(); set({}); }} title="Show another map"><b>{m.name}</b><span>{REALMS[m.realm].name}. Tap for another map</span></button>}</main>;
 }

@@ -318,6 +318,7 @@ A mod is also off limits when the map or the mode already does the same thing.
 - **Nothing just vanishes.** Cards fly from the tile to the player, or from player to player.
 - **The story so far** lists every event.
 - **While you were away** tells you what you missed after a dropped connection.
+- A connection that goes silent is given up after 8 seconds and dialled again. If the old one still gets through later, the room ignores it, so it can't push you out of your own seat.
 - **Colour is never the only signal.** Every player has a crest and a name, and every number and card has a symbol.
 
 ---
@@ -451,7 +452,7 @@ You left these open, so I decided them. All of them are easy to change.
 - Every map, mode, mod and creature, in whole games played by bots through the real screens in Chrome. In the engine behind Safari: one whole game per realm, plus trading, zooming and a full start-to-turn run.
 - The Comic and Painted looks: every screen and event in both browser engines, 29 whole games on all 16 realms, and 8 games in which the look was switched thousands of times, also in the middle of events.
 - Taps on every map at two screen sizes.
-- Full tables of 10 on Cloudflare itself, with players dropping out, switching devices and sending junk.
+- Full tables of 10 on Cloudflare itself, with players dropping out, switching devices, old connections arriving late, and junk.
 - On the live site: three separate browsers (a laptop and two iPad sizes) in one room for 16 minutes, only looking and tapping like people. They traded with each other, one dropped out and came back on another device, and all screens agreed every one of the 379 times they were compared.
 - **Not tested:** a real iPad with real fingers (so also not how fast the new looks run on one), and a long evening with real people. Bots play sensibly, and people don't.
 

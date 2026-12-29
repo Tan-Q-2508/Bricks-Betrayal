@@ -50,10 +50,10 @@ export class Room extends DurableObject<Env> {
     } catch (e) { this.undo(e); this.say(ws, { t: 'err', n: seq, m: e instanceof RuleError ? e.message : 'That did not work. Please try again.' }); }
   }
   private join(ws: WebSocket, m: any, now: number) {
-    const { m: me, took } = R.join(this.r!, m.name, String(m.token ?? ''), now); if (took) this.shut(me.name, CLOSE.replaced);
+    const { m: me, took, late } = R.join(this.r!, m.name, String(m.token ?? ''), now, Number.isSafeInteger(m.d) ? m.d : 0); if (late) { this.bye(ws, CLOSE.gone, 'late'); return; } if (took) this.shut(me.name, CLOSE.replaced);
     ws.serializeAttachment({ name: me.name, at: now } satisfies Att); this.push(ws); this.say(ws, { t: 'you', name: me.name }); this.sendTo(ws, this.pack(0), 0, true);
   }
-  async webSocketClose(ws: WebSocket) { this.gone(ws); }
+  async webSocketClose(ws: WebSocket) { this.gone(ws); this.bye(ws, 1000, 'bye'); } // answering the goodbye lets the browser close at once
   async webSocketError(ws: WebSocket) { this.gone(ws); }
   private gone(ws: WebSocket) {
     this.rate.delete(ws); const a = ws.deserializeAttachment() as Att | null; if (!a || !this.r) return;
@@ -62,7 +62,7 @@ export class Room extends DurableObject<Env> {
   }
   /** Phones that went to sleep or lost signal never say goodbye: no heartbeat for a while counts as leaving. */
   private sweep(now: number, me?: WebSocket) {
-    let ch = false; for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment() as Att | null; if (w === me) continue; const last = Math.max(a?.at ?? now, this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() ?? 0); if (!a || now - last < STALE) continue; w.serializeAttachment(null); try { w.close(CLOSE.gone, 'stale'); } catch { /* closed already */ } R.drop(this.r!, a.name, now); ch = true; } return ch;
+    let ch = false; for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment() as Att | null; if (w === me) continue; const last = Math.max(a?.at ?? now, this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() ?? 0); if (!a || now - last < STALE) continue; w.serializeAttachment(null); this.bye(w, CLOSE.gone, 'stale'); R.drop(this.r!, a.name, now); ch = true; } return ch;
   }
   async alarm() {
     this.alarmAt = 0; const r = this.r; if (!r) return; const now = Date.now();
@@ -78,6 +78,7 @@ export class Room extends DurableObject<Env> {
   private sendTo(ws: WebSocket, pack: string, since: number, full = false) { const a = ws.deserializeAttachment() as Att | null; if (!a) return; try { ws.send(`{"t":"room","full":${full},"s":${pack},"me":${JSON.stringify(R.personal(this.r!, a.name, since))}}`); } catch { /* closing */ } }
   /** Saves the room and tells everyone. The message is written first, because the board pictures in it are not kept. */
   private push(skip?: WebSocket) { const r = this.r!, since = r.sent, pack = this.pack(since); r.sent = R.lastEvent(r); R.trim(r); this.commit(); for (const w of this.ctx.getWebSockets()) if (w !== skip) this.sendTo(w, pack, since); }
+  private bye(ws: WebSocket, code: number, why: string) { try { ws.close(code, why); } catch { /* closed already */ } }
   private say(ws: WebSocket, m: unknown) { try { ws.send(JSON.stringify(m)); } catch { /* closing */ } }
-  private shut(name: string, code: number) { for (const w of this.ctx.getWebSockets()) if ((w.deserializeAttachment() as Att | null)?.name.toLowerCase() === name.toLowerCase()) { w.serializeAttachment(null); try { w.close(code, 'bye'); } catch { /* closed */ } } }
+  private shut(name: string, code: number) { for (const w of this.ctx.getWebSockets()) if ((w.deserializeAttachment() as Att | null)?.name.toLowerCase() === name.toLowerCase()) { w.serializeAttachment(null); this.bye(w, code, 'bye'); } }
 }

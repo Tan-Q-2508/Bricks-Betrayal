@@ -9,7 +9,7 @@ import { RuleError, type Game, type Intent, type Settings } from './types';
 import { privateGame, publicEvents, publicGame } from './view';
 
 export const MAX_PLAYERS = 10, MAX_PEOPLE = 24, GRACE = 20_000, LOBBY_TTL = 30 * 60_000, GAME_TTL = 24 * 3600_000;
-export interface Member { name: string; token: string; color: number; bot: boolean; team: number; conn: boolean; at: number; left: number; watch: boolean; /** the last event they saw before they dropped out */ seen?: number }
+export interface Member { name: string; token: string; color: number; bot: boolean; team: number; conn: boolean; at: number; left: number; watch: boolean; /** the last event they saw before they dropped out */ seen?: number; /** the number of the line they are on: every new line of a device has a higher one */ line?: number }
 export interface Room {
   code: string; members: Member[]; host: string; set: Settings; phase: 'lobby' | 'game'; game: Game | null; gameNo: number; paused: boolean;
   created: number; empty: number; busy: number; turnEnd: number; pendEnd: number; botAt: number; key: string; pendKey: string; forced: number; botQ: number[]; sent: number;
@@ -26,15 +26,16 @@ export const seatOf = (r: Room, name: string) => (r.game ? r.game.players.findIn
 const freeColor = (r: Room) => COLORS.findIndex((_, i) => !seated(r).some((m) => m.color === i));
 
 /** Joining and coming back are the same thing: code + name. A name that is still connected belongs to that device. */
-export function join(r: Room, rawName: unknown, token: string, now: number): { m: Member; took: boolean; back: boolean } {
+export function join(r: Room, rawName: unknown, token: string, now: number, line = 0): { m: Member; took: boolean; back: boolean; late?: boolean } {
   const name = cleanName(rawName); if (!name) no('Type a name first.'); if (!token || token.length > 64) no('Please reload the page.');
   const old = find(r, name);
   if (old) {
     if (old.bot) no('That name is taken by a practice player.'); if (old.conn && old.token !== token) no('That name is in use in this room. If it is you, close the other device first.');
-    const took = old.conn; if (took) old.seen = lastEvent(r); old.token = token; old.conn = true; old.at = now; old.left = 0; arrived(r, now); return { m: old, took, back: true };
+    if (old.conn && line && line < (old.line ?? 0)) return { m: old, took: false, back: true, late: true }; // a line this device gave up on earlier, arriving after its newer one
+    const took = old.conn; if (took) old.seen = lastEvent(r); old.line = line; old.token = token; old.conn = true; old.at = now; old.left = 0; arrived(r, now); return { m: old, took, back: true };
   }
   if (r.members.length >= MAX_PEOPLE) no('This room is full.'); const live = r.phase === 'game' && r.game!.phase !== 'over', watch = live || seated(r).length >= MAX_PLAYERS;
-  const m: Member = { name, token, color: watch ? 0 : freeColor(r), bot: false, team: 0, conn: true, at: now, left: 0, watch }; r.members.push(m); if (!r.host) r.host = name; arrived(r, now); return { m, took: false, back: false };
+  const m: Member = { name, token, color: watch ? 0 : freeColor(r), bot: false, team: 0, conn: true, at: now, left: 0, watch, line }; r.members.push(m); if (!r.host) r.host = name; arrived(r, now); return { m, took: false, back: false };
 }
 function arrived(r: Room, now: number) { if (r.empty) { r.empty = 0; if (r.game) { r.busy = Math.max(r.busy, now) + 1500; restartClocks(r); } } passHost(r, now); syncConn(r); }
 const adrift = (r: Room, now: number) => { const h = find(r, r.host); return !h || (!h.conn && now >= h.left + GRACE); };

@@ -346,11 +346,24 @@ Up to 10 players and 24 people in a room. Hidden cards are never sent to other d
 
 ## 13. Look and devices
 
-- Real 3D, drawn entirely in code. No bought art, no licences.
+- Real 3D, drawn entirely in code. No bought art, and only free lettering.
 - iPad (both directions), MacBook and laptops, in Safari and Chrome. It also fits phones.
-- It lowers its own quality when a device can't keep up, and there is a setting for it.
+- It softens the picture when a device can't keep up, and turns sharp again if that didn't help. There is a setting for it.
 - **Full screen** button. On iPads where the browser doesn't allow it, Share → Add to Home Screen opens the game without bars.
 - Our own sound effects, with a mute button. No chat, no voice.
+
+### Three looks
+
+| Look | What it is |
+|---|---|
+| **Model** | A small model island in daylight |
+| **Comic** | A printed comic: ink lines, dots, bold colours, and big drawn sounds when something hits |
+| **Painted** | A painting at dusk: broad brush strokes, neon edges and light on the water |
+
+- Everyone picks their own, so two people in the same room can see the same game in different looks. The device remembers it.
+- Switch at any time, even in the middle of a game: on the start screen, under Options in the lobby and in the game, or with the V key.
+- Every realm has its own colours in every look, and the map pictures follow.
+- A look is only paint. Rules, places, numbers and timing are exactly the same, and it costs the server nothing.
 
 ### Moving around the map
 
@@ -436,10 +449,11 @@ You left these open, so I decided them. All of them are easy to change.
 ### What was tested, and what was not
 
 - Every map, mode, mod and creature, in whole games played by bots through the real screens in Chrome. In the engine behind Safari: one whole game per realm, plus trading, zooming and a full start-to-turn run.
+- The Comic and Painted looks: every screen and event in both browser engines, 29 whole games on all 16 realms, and 8 games in which the look was switched thousands of times, also in the middle of events.
 - Taps on every map at two screen sizes.
 - Full tables of 10 on Cloudflare itself, with players dropping out, switching devices and sending junk.
 - On the live site: three separate browsers (a laptop and two iPad sizes) in one room for 16 minutes, only looking and tapping like people. They traded with each other, one dropped out and came back on another device, and all screens agreed every one of the 379 times they were compared.
-- **Not tested:** a real iPad with real fingers, and a long evening with real people. Bots play sensibly, and people don't.
+- **Not tested:** a real iPad with real fingers (so also not how fast the new looks run on one), and a long evening with real people. Bots play sensibly, and people don't.
 
 ---
 

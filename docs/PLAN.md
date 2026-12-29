@@ -351,6 +351,7 @@ Up to 10 players and 24 people in a room. Hidden cards are never sent to other d
 - iPad (both directions), MacBook and laptops, in Safari and Chrome. It also fits phones.
 - It softens the picture when a device can't keep up, and turns sharp again if that didn't help. There is a setting for it.
 - **Full screen** button. On iPads where the browser doesn't allow it, Share → Add to Home Screen opens the game without bars.
+- When part of the page doesn't arrive on a weak connection, it tries again by itself, and nobody loses their seat.
 - Our own sound effects, with a mute button. No chat, no voice.
 
 ### Three looks

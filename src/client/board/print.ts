@@ -32,25 +32,29 @@ vec3 mood(vec3 k,float a,vec3 nt){float g=step(.86,a)*step(a,.95);k=mix(k*mix(ve
 const COMIC = HEAD + `uniform float hit;uniform vec2 hp;
 float dots(vec2 p,float pitch,float k){vec2 q=rot(.7854)*p/pitch,c=fract(q)-.5;float R=sqrt(clamp(k,0.,1.))*.72,a=.8/pitch;return smoothstep(R+a,R-a,length(c))*step(.012,k);}
 float hatch(vec2 p,float pitch,float w){float n=vn(p/(pitch*7.))*1.1,x=dot(p,vec2(.8,.6))/pitch+n,d=abs(fract(x)-.5)*2.,b=smoothstep(.25,.5,vn(p/(pitch*vec2(3.,9.))+7.));float a=2./pitch;return smoothstep(w+a,w-a,d)*b;}
-vec3 plate(vec2 q,vec2 p){vec4 c=texture2D(tC,q);vec3 k=c.rgb;if(c.a<.86){float s=clamp((c.a-.02)/.8,0.,1.);k=sat(k,1.45);
+vec4 at(vec2 q){return textureLod(tC,q,0.);}
+vec3 plate(vec4 c,vec2 p){vec3 k=c.rgb;if(c.a<.86){float s=clamp((c.a-.02)/.8,0.,1.);k=sat(k,1.45);
  vec3 li=min(vec3(1.),pow(k,vec3(.8))*lite*1.04),pale=k,da=mix(k,vec3(dot(k,vec3(.33))),.2)*mix(dark,vec3(.72,.7,1.),smoothstep(.5,.95,min(k.r,min(k.g,k.b)))*.75);float m=smoothstep(.76,.3,s);
- k=mix(li,mix(da*1.35,dotc,.42),dots(p,5.*u,m*.62));float f=smoothstep(.27,.2,s);vec3 sc=mix(da*1.22,ink,hatch(p,5.2*u,.34)*.55);k=mix(k,sc,f);}
+ k=m>0.?mix(li,mix(da*1.35,dotc,.42),dots(p,5.*u,m*.62)):li;float f=smoothstep(.27,.2,s);if(f>0.)k=mix(k,mix(da*1.22,ink,hatch(p,5.2*u,.34)*.55),f);}
  else if(c.a<.95)k=min(vec3(1.),k*1.15);return k;}
 /* ink on the far side of every step in depth: fine lines round small things, heavy ones round big things */
-vec4 inkAt(vec2 q,float r1,float r2){float z=lin(dep(q)),n=0.,m=0.,nz=1e4;vec3 nc=ink;for(int i=0;i<8;i++){float a=float(i)*.7854+.39;vec2 d=vec2(cos(a),sin(a))/res;float y=lin(dep(q+d*r1)),g=z-y;n+=smoothstep(.1,.24,g);if(y<nz){nz=y;nc=texture2D(tC,q+d*r1*1.5).rgb;}g=z-lin(dep(q+d*r2));m+=smoothstep(.75,1.25,g);}n=smoothstep(.4,2.2,n)*(1.-.62*smoothstep(4.2,6.6,n))*.9;m=smoothstep(.4,2.4,m);return vec4(mix(mix(sat(nc,1.3)*vec3(.4,.24,.44),ink,.25),ink,m),max(n,m));}
+vec4 inkAt(vec2 q,float r1,float r2){float z=lin(dep(q)),n=0.,m=0.,nz=1e4;vec2 nd=vec2(0.);for(int i=0;i<8;i++){float a=float(i)*.7854+.39;vec2 d=vec2(cos(a),sin(a))/res;float y=lin(dep(q+d*r1)),g=z-y;n+=smoothstep(.1,.24,g);if(y<nz){nz=y;nd=d;}g=z-lin(dep(q+d*r2));m+=smoothstep(.75,1.25,g);}n=smoothstep(.4,2.2,n)*(1.-.62*smoothstep(4.2,6.6,n))*.9;m=smoothstep(.4,2.4,m);if(max(n,m)<=0.)return vec4(ink,0.);vec3 nc=at(q+nd*r1*1.5).rgb;return vec4(mix(mix(sat(nc,1.3)*vec3(.4,.24,.44),ink,.25),ink,m),max(n,m));}
 void main(){vec2 p=v*res,cc=(v-.5)*vec2(res.x/res.y,1.);float far=smoothstep(.25,1.,length(cc));
- vec2 o=vec2(.92,-.38)*u*mix(.8,4.2,far*far)/res;vec3 col=vec3(plate(v+o,p+o*res).r,plate(v,p).g,plate(v-o,p-o*res).b);
+ vec2 o=vec2(.92,-.38)*u*mix(.8,4.2,far*far)/res;vec4 c0=at(v);vec3 col=vec3(plate(at(v+o),p+o*res).r,plate(c0,p).g,plate(at(v-o),p-o*res).b);
+ /* open water needs no ink: nothing but sea for a few points around, and no step in depth */
+ vec2 e=3.2*u/res;float z0=lin(dep(v));if(textureLod(tC,v,4.).a<.9985||abs(lin(dep(v+e))-z0)>.4||abs(lin(dep(v-e))-z0)>.4){
  vec2 w=(vec2(vn(p/(u*11.)),vn(p/(u*11.)+31.))-.5)*1.3*u/res;float wt=.7+.6*vn(p/(u*26.)+3.);
  vec4 I=inkAt(v+w,.78*u*wt,1.7*u*wt);vec3 lc=I.rgb;float l=I.a;
- vec4 a=texture2D(tC,v+w+vec2(.8*u,0.)/res),b=texture2D(tC,v+w-vec2(.8*u,0.)/res),g=texture2D(tC,v+w+vec2(0.,.8*u)/res),h=texture2D(tC,v+w-vec2(0.,.8*u)/res);float ce=length(a.rgb-b.rgb)+length(g.rgb-h.rgb),wet=max(max(a.a,b.a),max(g.a,h.a)),dry=min(min(a.a,b.a),min(g.a,h.a));
- l=max(l,smoothstep(.2,.42,ce)*step(wet,.86)*.62);float cw=0.,cd=1.;for(int i=0;i<8;i++){float q=float(i)*.7854;float A=texture2D(tC,v+w+vec2(cos(q),sin(q))*1.75*u*wt/res).a;cw+=step(.95,A)*.125;}float here=texture2D(tC,v+w).a;l=max(l,smoothstep(.02,.3,cw)*smoothstep(1.,.62,cw)*step(dry,.86));
- col=mix(col,mix(ink,lc,smoothstep(0.,.5,I.a)),l);float gr=vn(p/(u*.9))*.5+vn(p/(u*2.7))*.5;col*=.955+.09*gr;
+ vec4 a=at(v+w+vec2(.8*u,0.)/res),b=at(v+w-vec2(.8*u,0.)/res),g=at(v+w+vec2(0.,.8*u)/res),h=at(v+w-vec2(0.,.8*u)/res);float ce=length(a.rgb-b.rgb)+length(g.rgb-h.rgb),wet=max(max(a.a,b.a),max(g.a,h.a)),dry=min(min(a.a,b.a),min(g.a,h.a));
+ l=max(l,smoothstep(.2,.42,ce)*step(wet,.86)*.62);if(dry<=.86){float cw=0.;for(int i=0;i<8;i++){float q=float(i)*.7854;cw+=step(.95,at(v+w+vec2(cos(q),sin(q))*1.75*u*wt/res).a)*.125;}l=max(l,smoothstep(.02,.3,cw)*smoothstep(1.,.62,cw));}
+ col=mix(col,mix(ink,lc,smoothstep(0.,.5,I.a)),l);}
+ float gr=vn(p/(u*.9))*.5+vn(p/(u*2.7))*.5;col*=.955+.09*gr;
  if(hit>0.){vec2 d=(v-hp)*vec2(res.x/res.y,1.);float r=length(d),n=vn(d/max(r,.001)*17.+floor(t*12.)*3.7);
   if(hit>.95){float L=dot(col,vec3(.3,.59,.11));vec3 k=mix(ink,vec3(1.,.89,.25),step(.42,L));k=mix(k,vec3(1.),step(.72,L));col=mix(k,dotc,smoothstep(.36,.4,r)*step(.42,L)*.0);}
   col=mix(col,hit>.95?vec3(1.):ink,smoothstep(.6,.66,n)*smoothstep(.2+.3*(1.-hit),.62,r)*min(1.,hit*1.3));}
- gl_FragColor=vec4(mood(col,here,vec3(.5,.5,.86)),1.);}`;
+ gl_FragColor=vec4(mood(col,c0.a,vec3(.5,.5,.86)),1.);}`;
 const PAINT = HEAD + `uniform sampler2D tT,tX;uniform float span;
-vec4 pic(vec2 q){return texture2D(tC,q);}
+vec4 pic(vec2 q){return textureLod(tC,q,0.);}
 /* the colour under the middle of the stroke that covers this place */
 vec4 dab(sampler2D m,vec3 P,float k,float an,vec2 sh,out vec4 st){mat2 R=rot(an);vec2 q=R*(P.xz+vec2(P.y*.22,-P.y*.7))*k+sh;st=texture2D(m,q);vec2 d=(st.rg-.5)*.125/k;d=d*R;vec4 c=vp*vec4(P+vec3(d.x,0.,d.y),1.);return pic(clamp(c.xy/c.w*.5+.5,vec2(.002),vec2(.998)));}
 vec3 lit(vec4 c,float s,vec3 N){vec3 k=c.rgb;if(c.a>.86&&c.a<.95)return min(vec3(1.),k*1.45+.12);k=sat(k,1.2);k*=1.-.13*smoothstep(.72,1.,min(k.r,min(k.g,k.b)));float L=smoothstep(.36,.46,s),H=smoothstep(.8,.9,s);vec3 da=k*mix(dark,vec3(.5,.45,.88),smoothstep(.45,.9,min(k.r,min(k.g,k.b)))*.8)+dark*.06,mi=k*key,hi=min(vec3(1.),k*lite+.03);k=mix(mix(da,mi,L),hi,H*.7);

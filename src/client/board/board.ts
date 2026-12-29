@@ -10,6 +10,7 @@ import { Hands } from './hands';
 import { DRESS, H, beacon, crownModel, landmark, lights, rock, settlement, trailPot } from './dress';
 import { INKS, LOOKS, tinted, type Look } from './looks';
 import { LOOK, Print } from './print';
+import { Sharp } from './sharp';
 import { diceSkin } from './dice';
 import { wayAlong, type XZ } from '../../engine/crack';
 import { RCOL } from '../colors';
@@ -48,7 +49,7 @@ export class Board {
   /** The look this player picked: 0 model, 1 comic, 2 painted. */
   skin = 0; print = new Print(); private lag = 0; private beat = 0; private stale = false; private state: GameLike | null = null;
   /** Changes the look. The picture turns at once; colours, numbers and signs follow in `redress`, which waits until nothing is moving. */
-  setLook(n: number) { if (n === this.skin) return; this.skin = n; LOOK.uLook.value = n; this.stale = true; if (!n) this.print.free(); this.inks(); this.busyUntil = performance.now() + 900; this.frames = []; }
+  setLook(n: number) { if (n === this.skin) return; this.skin = n; LOOK.uLook.value = n; this.stale = true; if (!n) this.print.free(); this.inks(); this.busyUntil = performance.now() + 900; this.dots(); }
   /** Builds the island again in the new look. The view, the marked places and the chosen one stay as they are. */
   redress() { if (!this.stale) return; this.stale = false; this.dressDice(); const g = this.state; if (!g || !this.mapId) return; const ms = this.marks.map((x) => x.m), cb = this.markCb, col = this.markCol, sel = this.sel, gh = this.ghostOf, was = this.instant; this.instant = true; this.clear(); this.sync(g, true); this.instant = was; if (ms.length) { this.setMarks(ms, cb, col); this.sel = sel; } if (gh) this.ghost(...gh); }
   /** Water, shade and ink of the realm in the comic and painted looks. */
@@ -60,7 +61,7 @@ export class Board {
   beasts = new Map<string, Critter>(); witch: T.Group | null = null; witchAt = -1; marks: { m: Mark; o: T.Object3D; p: T.Vector3 }[] = []; markCb: ((m: Mark, at: number) => void) | null = null; markMeshes = new T.Group(); sel = ''; onTile: ((id: number) => void) | null = null; onMove: (() => void) | null = null;
   tweens = new Set<{ t: number; ms: number; f: (t: number) => void; r: () => void }>(); time = 0; last = 0; busyUntil = 0; shake = 0; radius = 12; centre = V3(); home0 = V3(); speed = 1;
   /** `fine` holds specks too small for an ink line: snow, rain and far sparks in the comic look. */
-  parts: T.InstancedMesh; fine: T.InstancedMesh; pd: { p: T.Vector3; v: T.Vector3; g: number; life: number; max: number; s: number; spin: number; st: number; w: number; c: T.Color }[] = []; emitters = new Set<{ until: number; every: number; acc: number; f: () => void }>(); diceScene = new T.Scene(); diceCam = new T.PerspectiveCamera(30, 1, 0.1, 50); dice: T.Mesh[] = []; diceOn = 0; frames: number[] = []; dpr: number; warnMesh: T.Group | null = null; dead = false; tick0 = 0; quality: 'auto' | 'high' | 'low' = 'auto';
+  parts: T.InstancedMesh; fine: T.InstancedMesh; pd: { p: T.Vector3; v: T.Vector3; g: number; life: number; max: number; s: number; spin: number; st: number; w: number; c: T.Color }[] = []; emitters = new Set<{ until: number; every: number; acc: number; f: () => void }>(); diceScene = new T.Scene(); diceCam = new T.PerspectiveCamera(30, 1, 0.1, 50); dice: T.Mesh[] = []; diceOn = 0; sharp: Sharp[] = []; dpr: number; warnMesh: T.Group | null = null; dead = false; tick0 = 0; quality: 'auto' | 'high' | 'low' = 'auto';
 
   constructor(public host: HTMLElement) {
     const ren = (this.ren = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })); this.dpr = Math.min(devicePixelRatio || 1, 2); ren.setPixelRatio(this.dpr); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.shadowMap.autoUpdate = false; ren.toneMapping = T.ACESFilmicToneMapping; ren.autoClear = false; host.insertBefore(ren.domElement, host.firstChild);
@@ -69,7 +70,7 @@ export class Board {
       tap: (x, y, finger, at) => this.tap(x, y, finger ? 46 : 30, at), hover: (x, y) => { this.at0 = { x, y }; }, home: () => void this.home(), spins: () => this.turning, calm,
     });
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.05; this.sc.add(this.hemi, this.sun, this.sun.target, this.world, this.harb, this.markMeshes); this.makeSea();
-    this.parts = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial({ toneMapped: false }), 1400); this.parts.count = 0; this.parts.frustumCulled = false; this.parts.setColorAt(0, new T.Color('#fff')); this.fine = new T.InstancedMesh(this.parts.geometry, new T.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.91, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.ZeroFactor }), 1400); this.fine.count = 0; this.fine.frustumCulled = false; this.fine.renderOrder = 5; this.fine.setColorAt(0, new T.Color('#fff')); this.sc.add(this.parts, this.fine); this.makeDice(); this.resize(); addEventListener('resize', this.resize); new ResizeObserver(this.resize).observe(host); document.addEventListener('visibilitychange', () => { this.last = 0; }); ren.domElement.addEventListener('webglcontextrestored', () => this.print.free()); requestAnimationFrame(this.frame);
+    this.parts = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial({ toneMapped: false }), 1400); this.parts.count = 0; this.parts.frustumCulled = false; this.parts.setColorAt(0, new T.Color('#fff')); this.fine = new T.InstancedMesh(this.parts.geometry, new T.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.91, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.ZeroFactor }), 1400); this.fine.count = 0; this.fine.frustumCulled = false; this.fine.renderOrder = 5; this.fine.setColorAt(0, new T.Color('#fff')); this.sc.add(this.parts, this.fine); this.makeDice(); this.resize(); addEventListener('resize', this.resize); addEventListener('resize', this.dots); new ResizeObserver(this.resize).observe(host); document.addEventListener('visibilitychange', () => { this.last = 0; }); ren.domElement.addEventListener('webglcontextrestored', () => this.print.free()); requestAnimationFrame(this.frame);
   }
   /** Screen edges taken by panels. The island is framed in what is left. */
   pad = { l: 0, t: 0, r: 0, b: 0 };
@@ -93,7 +94,7 @@ export class Board {
   frame = (now: number) => {
     if (this.dead) return; requestAnimationFrame(this.frame); if (document.hidden) return; const dt = Math.min(0.4, this.last ? (now - this.last) / 1000 : 0.016); const active = this.tweens.size > 0 || this.pd.length > 0 || now < this.busyUntil || this.diceOn > 0; if (!active) { if (this.skin) { const b = Math.floor(now * 0.012); if (b === this.beat) return; this.beat = b; } else if (++this.tick0 % 2) return; } this.last = now; /* at rest: the new looks draw 12 pictures a second, like their creatures move */ this.time += dt; const t = this.time;
     for (const w of [...this.tweens]) { w.t += dt * 1000 * this.speed; const k = Math.min(1, w.t / w.ms); w.f(k); if (k >= 1) { this.tweens.delete(w); w.r(); } }
-    if (active && this.quality === 'auto') { this.frames.push(dt); if (this.frames.length >= 50) { const a = this.frames.sort((x, y) => x - y)[25]; this.frames = []; if (a > 0.024 && this.dpr > 0.8) { this.dpr = Math.max(0.75, this.dpr * 0.82); this.ren.setPixelRatio(this.dpr); this.resize(); } } }
+    if (active && this.quality === 'auto' && this.sharp[this.skin]?.took(dt)) this.dots();
     this.seaU.t.value = clock.value = t; { const v = this.cam.position.clone().sub(this.ctl.target), az = Math.atan2(v.x, v.z), steep = v.y / v.length(); const t2 = this.skin ? Math.floor(t * 12) / 12 : t; for (const b of this.beasts.values()) { b.idle(t2); attend(b, az, steep, dt); } } for (const { tag, side = 0 } of this.tiles.values()) if (tag && tag.position.x !== side) { const d = side - tag.position.x; tag.position.x = Math.abs(d) < 0.004 ? side : tag.position.x + d * (1 - Math.exp(-dt * 8)); } if (this.witch) this.witch.children[0].position.y = Math.abs(Math.sin(t * 1.5)) * 0.04; if (this.crown) { this.crown.rotation.y = t * 0.9; this.crown.position.y = this.crown.userData.y + Math.sin(t * 2) * 0.05; } for (const b of this.builds.values()) if (b.spin) b.spin.rotation.y = t * 0.7;
     for (const o of this.tiles.values()) if (o.lit) { if (o.lit.name === 'orb') o.lit.position.y = o.y + 0.85 + Math.sin(t * 1.6) * 0.12; else if (o.lit.name === 'lava') o.lit.scale.x = o.lit.scale.z = 1 + Math.sin(t * 2.3) * 0.05; }
     if (this.marks.length) { const s = 1 + Math.sin(t * 4) * 0.1; for (const m of this.marks) { const on = m.m.id === this.sel; if ((m.o as any).isSprite) { const z = m.o as T.Sprite, map = dot(z.userData.col, on); if (z.material.map !== map) { z.material.map = map; z.renderOrder = on ? 8 : 4.6; } z.scale.setScalar(Math.max(m.m.k === 'e' ? 0.62 : 0.85, Math.min(m.m.k === 'e' ? 1.4 : 1.6, (m.m.k === 'e' ? 25 : 30) / this.px1)) * (on ? 1.7 : m.m.id === this.hot ? 1.35 : s)); } else ((m.o as T.Mesh).material as any).opacity = on ? 0.75 : 0.3 + 0.12 * Math.sin(t * 4); } }
@@ -102,8 +103,13 @@ export class Board {
     if (active) this.ren.shadowMap.needsUpdate = true; this.draw(); cp.x -= sx; cp.y -= sy; if (this.diceOn > 0) { this.ren.clearDepth(); this.ren.render(this.diceScene, this.diceCam); }
   };
   /** Auto lowers the resolution on slow devices; high never does; low saves battery. */
-  setQuality(q: 'auto' | 'high' | 'low') { this.quality = q; this.frames = []; this.dpr = q === 'low' ? Math.min(1, devicePixelRatio || 1) : Math.min(devicePixelRatio || 1, 2); this.ren.setPixelRatio(this.dpr); this.size = ''; this.resize(); }
-  dispose() { this.dead = true; removeEventListener('resize', this.resize); this.ren.dispose(); this.ren.domElement.remove(); }
+  setQuality(q: 'auto' | 'high' | 'low') { this.quality = q; this.sharp = []; this.dots(); }
+  /** Every look finds its own sharpness, and keeps it for when it is picked again. */
+  private dots = () => {
+    const top = Math.min(devicePixelRatio || 1, 2); let d = this.quality === 'low' ? Math.min(1, top) : top; if (this.quality === 'auto') { let s = this.sharp[this.skin]; if (s?.top !== top) s = this.sharp[this.skin] = new Sharp(top); d = s.dpr; }
+    if (d === this.dpr) return; this.dpr = d; this.ren.setPixelRatio(d); this.size = ''; this.resize();
+  };
+  dispose() { this.dead = true; removeEventListener('resize', this.resize); removeEventListener('resize', this.dots); this.ren.dispose(); this.ren.domElement.remove(); }
 
   /* ---------------------------------------------------------------- sea */
   makeSea() {
